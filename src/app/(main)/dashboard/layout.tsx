@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link';
 import {
   SidebarProvider,
@@ -10,6 +12,9 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Home, List, ShoppingBag, Settings, Car } from 'lucide-react';
+import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
 const menuItems = [
     { href: '/dashboard', label: 'Overview', icon: Home },
@@ -23,6 +28,19 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/auth?redirect=/dashboard');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+  }
+  
   return (
     <SidebarProvider>
       <div className="flex min-h-[calc(100vh-4rem)]">

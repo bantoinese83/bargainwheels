@@ -1,12 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ListCarForm } from '@/components/list-car-form';
 import { ListingImprovementAssistant } from '@/components/listing-improvement-assistant';
 import type { ImproveCarListingInput } from '@/ai/flows/improve-car-listing';
+import { useUser } from '@/firebase';
+import { useRouter } from 'next/navigation';
 
 export default function ListCarPage() {
   const [formData, setFormData] = useState<ImproveCarListingInput | null>(null);
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/auth?redirect=/list-car');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
+    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">

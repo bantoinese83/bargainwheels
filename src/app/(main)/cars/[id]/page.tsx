@@ -27,6 +27,7 @@ import {
   Wrench,
   MessageSquare,
 } from 'lucide-react';
+import type { UserProfile } from '@/lib/types';
 
 type CarDetailPageProps = {
   params: { id: string };
@@ -175,7 +176,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
             <CardContent className="space-y-6">
             {reviews.length > 0 ? (
                 reviews.map((review) => {
-                const reviewer = USERS.find((u) => u.id === review.reviewerId);
+                const reviewer = USERS.find((u) => u.id === review.reviewerId) as UserProfile | undefined;
                 return (
                     <div key={review.id} className="flex gap-4">
                     <Avatar>
@@ -204,7 +205,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
             {/* Add Review Form */}
             <div>
               <h3 className="text-lg font-semibold mb-2">Leave a Review</h3>
-              <p className="text-sm text-muted-foreground">You must purchase the car to leave a review.</p>
+              <p className="text-sm text-muted-foreground">You must be logged in and have purchased the car to leave a review.</p>
             </div>
             </CardContent>
         </Card>

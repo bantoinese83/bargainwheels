@@ -1,4 +1,4 @@
-export type User = {
+export type UserProfile = {
   id: string;
   username: string;
   email: string;

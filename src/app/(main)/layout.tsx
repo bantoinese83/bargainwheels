@@ -3,6 +3,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CompareProvider } from '@/context/CompareContext';
 import { CompareTray } from '@/components/compare-tray';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export default function MainLayout({
   children,
@@ -16,6 +17,7 @@ export default function MainLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <CompareTray />
+        <FirebaseErrorListener />
         </div>
     </CompareProvider>
   );

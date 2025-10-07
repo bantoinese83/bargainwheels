@@ -1,17 +1,20 @@
+'use client';
 
-import { USERS, CARS } from "@/lib/mock-data";
+import { CARS } from "@/lib/mock-data";
 import { CarCard } from "@/components/car-card";
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
+import { useUser } from "@/firebase";
 
 export default function DashboardPage() {
-    const currentUser = USERS[0];
-    const userListings = CARS.filter(car => car.ownerId === currentUser.id);
+    const { user } = useUser();
+    // TODO: Replace with actual user listings from Firestore
+    const userListings = user ? CARS.filter(car => car.ownerId === 'user-1') : [];
 
     return (
         <div className="space-y-8">
             <div>
-                <h1 className="text-3xl font-bold font-headline">Welcome, {currentUser.username}!</h1>
+                <h1 className="text-3xl font-bold font-headline">Welcome, {user?.displayName || user?.email}!</h1>
                 <p className="text-muted-foreground">Here's what's happening with your account today.</p>
             </div>
 

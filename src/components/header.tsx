@@ -11,6 +11,7 @@ import {
   Menu,
   List,
   Settings,
+  LogIn,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +31,10 @@ import {
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { Separator } from './ui/separator';
+import { useUser, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+
 
 const navLinks = [
   { href: '/cars', label: 'Browse' },
@@ -40,6 +45,12 @@ const navLinks = [
 export function Header() {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+
+  const handleLogout = async () => {
+    await signOut(auth);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -87,8 +98,14 @@ export function Header() {
                     </Link>
                     ))}
                      <Separator />
-                     <Link href="/dashboard" className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary">Dashboard</Link>
-                     <Link href="/auth" className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary">Logout</Link>
+                     {user ? (
+                        <>
+                        <Link href="/dashboard" className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary">Dashboard</Link>
+                        <button onClick={handleLogout} className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary text-left">Logout</button>
+                        </>
+                     ) : (
+                        <Link href="/auth" className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary">Login</Link>
+                     )}
                 </nav>
             </SheetContent>
             </Sheet>
@@ -130,44 +147,57 @@ export function Header() {
               className="pl-9 bg-secondary/50"
             />
           </div>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="icon" className="rounded-full">
-                <User className="h-5 w-5" />
-                <span className="sr-only">Toggle user menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard">
-                  <LayoutDashboard className="mr-2 h-4 w-4" />
-                  <span>Dashboard</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard/listings">
-                  <List className="mr-2 h-4 w-4" />
-                  <span>My Listings</span>
-                </Link>
-              </DropdownMenuItem>
-               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings">
-                  <Settings className="mr-2 h-4 w-4" />
-                  <span>Settings</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/auth">
+          
+          {isUserLoading ? (
+            <div className="h-10 w-10 rounded-full bg-secondary animate-pulse" />
+          ) : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" className="rounded-full">
+                  <Avatar>
+                    <AvatarImage src={user.photoURL ?? undefined} alt={user.displayName ?? user.email ?? 'user'} data-ai-hint="person avatar" />
+                    <AvatarFallback>{user.email?.[0].toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                  <span className="sr-only">Toggle user menu</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>{user.displayName || user.email}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard">
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    <span>Dashboard</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/listings">
+                    <List className="mr-2 h-4 w-4" />
+                    <span>My Listings</span>
+                  </Link>
+                </DropdownMenuItem>
+                 <DropdownMenuItem asChild>
+                  <Link href="/dashboard/settings">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Logout</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+             <Button asChild>
+                <Link href="/auth">
+                  <LogIn className="mr-2" />
+                  Login
                 </Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </Button>
+          )}
+
         </div>
       </div>
     </header>

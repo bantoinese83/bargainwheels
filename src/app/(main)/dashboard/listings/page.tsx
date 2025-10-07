@@ -1,8 +1,13 @@
-import { CARS, USERS } from "@/lib/mock-data";
+'use client';
+
+import { CARS } from "@/lib/mock-data";
 import { CarCard } from "@/components/car-card";
+import { useUser } from "@/firebase";
 
 export default function MyListingsPage() {
-    const userListings = CARS.filter(car => car.ownerId === USERS[0].id);
+    const { user } = useUser();
+    // TODO: Replace with actual user listings from Firestore
+    const userListings = user ? CARS.filter(car => car.ownerId === 'user-1') : [];
     
     return (
         <div>

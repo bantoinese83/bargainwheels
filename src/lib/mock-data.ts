@@ -1,6 +1,6 @@
-import type { User, Car, Review } from '@/lib/types';
+import type { UserProfile, Car, Review } from '@/lib/types';
 
-export const USERS: User[] = [
+export const USERS: UserProfile[] = [
   {
     id: 'user-1',
     username: 'JohnDoe',
