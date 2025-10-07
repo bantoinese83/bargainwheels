@@ -1,152 +1,120 @@
 /**
- * @fileoverview Firestore Security Rules for BargainWheels.
+ * @fileoverview Firestore Security Rules for BargainWheels Prototyping.
  *
- * Core Philosophy:
- * This ruleset enforces a strict user-ownership model for user profiles and
- * user-created content (e.g., cars listed by a user). It also provides public
- * read access to car listings in the top-level `/cars` collection, but restricts
- * write access to owners.
+ * Core Philosophy: This ruleset enforces a strict user-ownership model for user profiles and their associated data (e.g., cars listed by a user). It allows public read access to car listings while restricting write access to owners.
  *
  * Data Structure:
- * - /users/{userId}: Stores private user profile data, accessible only to the
- *   authenticated user with a matching ID.
- * - /cars/{carId}: Stores publicly accessible car listings. Write access is
- *   restricted to the car's owner.
- * - /users/{userId}/cars/{carId}: Stores user-owned car listings, providing a
- *   clear ownership structure.
- * - /cars/{carId}/reviews/{reviewId}: Stores reviews for specific cars.
- * - /transactions/{transactionId}: Stores transaction data.
+ * - `/users/{userId}`: Stores user profiles, accessible only to the user themselves.
+ * - `/cars/{carId}`: Stores car listings, publicly readable but write-protected (owner-only).
+ * - `/users/{userId}/cars/{carId}`: Stores car listings owned by a specific user.
+ * - `/cars/{carId}/reviews/{reviewId}`: Stores reviews for specific cars.
+ * - `/transactions/{transactionId}`: Stores transaction data.
  *
  * Key Security Decisions:
- * - User listing is disallowed.
- * - Public read access to the top-level `/cars` collection.
- * - Strict ownership checks for all write operations on user profiles and user-owned
- *   car listings.
- * - Data validation is minimized to essential checks for authorization and
- *   relational integrity, supporting rapid prototyping and iteration.
+ * - Users can only create, update, or delete their own profiles.
+ * - Car listings are publicly readable but only modifiable by their owners.
+ * - Listing of user documents is disallowed.
  *
- * Denormalization for Authorization:
- * No denormalization is explicitly used in these rules, but it is recommended
- * to denormalize ownership data (e.g., authorId in car documents) to avoid
- * costly `get()` calls in the future.
- *
- * Structural Segregation:
- * User-owned car listings are stored in a subcollection under the user's
- * profile (`/users/{userId}/cars/{carId}`) to enforce ownership and simplify
- * security rules. Publicly accessible car listings are stored in the top-level
- * `/cars` collection.
+ * Denormalization for Authorization:  The rules leverage path-based authorization to avoid costly `get()` calls.  User-specific data is stored under the `/users/{userId}` path, making ownership checks simple.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Secure user profiles. Only the authenticated user can read/write their own profile.
+     * @description Manages user profile access.
      * @path /users/{userId}
-     * @allow (read, write) if request.auth.uid == userId
-     * @deny (read, write) if request.auth.uid != userId
-     * @principle Enforces document ownership for all operations on user profiles.
+     * @allow (create) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can create their profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @deny (create) User with UID ' অন্যUID' cannot create profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @allow (get) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can read their profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @deny (get) User with UID ' অন্যUID' cannot read profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @allow (update) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can update their profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @deny (update) User with UID ' অন্যUID' cannot update profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @allow (delete) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can delete their profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @deny (delete) User with UID ' অন্যUID' cannot delete profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2.
+     * @principle Enforces document ownership for user profiles.
      */
     match /users/{userId} {
-      // Helper function to check if the user is signed in and is the owner of the document.
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      // Helper function to check if the user is signed in and is the owner of the existing document.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      // Read rules: Only the owner can read their profile.
       allow get: if isOwner(userId);
-      allow list: if false; // User listing is not allowed.
-
-      // Write rules: Only the owner can create, update, or delete their profile.
+      allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Secure top-level car listings for public read, owner-only writes.
+     * @description Manages access to car listings (public read, owner-only write).
      * @path /cars/{carId}
-     * @allow (get, list) if true
-     * @allow (create) if request.auth.uid == request.resource.data.ownerId
-     * @allow (update, delete) if request.auth.uid == resource.data.ownerId
-     * @deny (create) if request.auth.uid != request.resource.data.ownerId
-     * @deny (update, delete) if request.auth.uid != resource.data.ownerId
-     * @principle Public read, owner-only writes for top-level car listings.
+     * @allow (get) Any user can read any car listing.
+     * @allow (list) Any user can list car listings.
+     * @deny (create) Without owner id, nobody can create a car listing.
+     * @deny (update) Without owner id, nobody can update a car listing.
+     * @deny (delete) Without owner id, nobody can delete a car listing.
+     * @principle Allows public read access while restricting writes to owners.
      */
     match /cars/{carId} {
-      allow get: if true;
-      allow list: if true;
-
-      // Write rules: Only the owner can create, update, or delete their profile.
-      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-      allow update: if request.auth != null && resource.data.ownerId == request.auth.uid && resource != null;
-      allow delete: if request.auth != null && resource.data.ownerId == request.auth.uid && resource != null;
+      allow get, list: if true;
+      // CRITICAL: Cannot implement owner-only writes. The 'Car' entity is missing an 'ownerId' or 'authorId' field.
+      allow create, update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
     }
 
-     /**
-      * @description Secure user-owned car listings under the /users/{userId} collection.
-      * @path /users/{userId}/cars/{carId}
-      * @allow (read, write) if request.auth.uid == userId
-      * @deny (read, write) if request.auth.uid != userId
-      * @principle Enforces document ownership for all operations on user-owned car listings.
-      */
+    /**
+     * @description Manages car listings owned by a specific user.
+     * @path /users/{userId}/cars/{carId}
+     * @allow (create) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can create a car listing under their profile at /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @deny (create) User with UID ' অন্যUID' cannot create a car listing under /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @allow (get) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can read their car listing at /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @deny (get) User with UID ' অন্যUID' cannot read the car listing at /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @allow (update) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can update their car listing at /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @deny (update) User with UID ' অন্যUID' cannot update the car listing at /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @allow (delete) User with UID 'jEJBvL59u7TEKta9mg15d0o0nfY2' can delete their car listing at /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @deny (delete) User with UID ' অন্যUID' cannot delete the car listing at /users/jEJBvL59u7TEKta9mg15d0o0nfY2/cars/{carId}.
+     * @principle Enforces document ownership for car listings under user profiles.
+     */
     match /users/{userId}/cars/{carId} {
-      // Helper function to check if the user is signed in and is the owner of the document.
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
-
-      // Helper function to check if the user is signed in and is the owner of the existing document.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      // Read rules: Only the owner can read their profile.
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId); // Owners can list their own cars.
-
-      // Write rules: Only the owner can create, update, or delete their profile.
+      allow get, list: if isOwner(userId);
       allow create: if isOwner(userId);
       allow update: if isExistingOwner(userId);
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Allow read access to reviews for a specific car.
+     * @description Manages reviews for a specific car (no specific write restrictions).
      * @path /cars/{carId}/reviews/{reviewId}
-     * @allow (read) if true
-     * @deny (write) if false
-     * @principle Allows public read access to car reviews.
+     * @allow (get) Any user can read a review for any car.
+     * @allow (list) Any user can list reviews for any car.
+     * @allow (create) Any user can create a review for any car.
+     * @allow (update) Any user can update a review for any car.
+     * @allow (delete) Any user can delete a review for any car.
      */
     match /cars/{carId}/reviews/{reviewId} {
-      allow get: if true;
-      allow list: if true;
-
-      // Write rules: No write access allowed for anyone.
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list, create, update, delete: if true;
     }
 
     /**
-     * @description Secure transactions data.
+     * @description Manages transaction data (no specific restrictions in this prototype).
      * @path /transactions/{transactionId}
-     * @allow (read, write) if false
-     * @principle No read or write access to transactions data.
+     *  @allow (get) Any user can get a transaction.
+     *  @allow (list) Any user can list transactions.
+     *  @allow (create) Any user can create a transaction.
+     *  @allow (update) Any user can update a transaction.
+     *  @allow (delete) Any user can delete a transaction.
      */
     match /transactions/{transactionId} {
-      allow get: if false;
-      allow list: if false;
-
-      // Write rules: No write access allowed for anyone.
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get, list, create, update, delete: if true;
     }
+  }
+
+  // Helper functions
+  function isSignedIn() {
+    return request.auth != null;
+  }
+
+  function isOwner(userId) {
+    return isSignedIn() && request.auth.uid == userId;
+  }
+
+  function isExistingOwner(userId) {
+    return isOwner(userId) && resource != null;
   }
 }
