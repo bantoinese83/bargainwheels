@@ -161,12 +161,13 @@ function CarDetailSkeleton() {
 }
 
 export default function CarDetailPage({ params }: CarDetailPageProps) {
+  const { id: carId } = params;
   const firestore = useFirestore();
 
   const carRef = useMemoFirebase(() => {
-    if (!firestore || !params.id) return null;
-    return doc(firestore, 'cars', params.id);
-  }, [firestore, params.id]);
+    if (!firestore || !carId) return null;
+    return doc(firestore, 'cars', carId);
+  }, [firestore, carId]);
   const { data: car, isLoading: isLoadingCar } = useDoc<CarWithId>(carRef);
   
   const ownerRef = useMemoFirebase(() => {
@@ -176,9 +177,9 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
   const { data: owner, isLoading: isLoadingOwner } = useDoc<UserProfileWithId>(ownerRef);
 
   const reviewsQuery = useMemoFirebase(() => {
-    if (!firestore || !params.id) return null;
-    return query(collection(firestore, 'cars', params.id, 'reviews'));
-  }, [firestore, params.id]);
+    if (!firestore || !carId) return null;
+    return query(collection(firestore, 'cars', carId, 'reviews'));
+  }, [firestore, carId]);
   const { data: reviews, isLoading: isLoadingReviews } = useCollection<ReviewWithId>(reviewsQuery);
   
   if (isLoadingCar || isLoadingOwner || isLoadingReviews) {
@@ -334,7 +335,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
                 />
             )}
             <Separator className="my-6" />
-            <AddReviewForm carId={params.id} />
+            <AddReviewForm carId={carId} />
             </CardContent>
         </Card>
     </div>
