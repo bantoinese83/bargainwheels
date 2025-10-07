@@ -1,13 +1,12 @@
-
 'use client';
 
 import { createContext, useState, useContext, ReactNode, useMemo } from 'react';
-import type { Car } from '@/lib/types';
+import type { CarWithId } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
 interface CompareContextType {
-  compareList: Car[];
-  addToCompare: (car: Car) => void;
+  compareList: CarWithId[];
+  addToCompare: (car: CarWithId) => void;
   removeFromCompare: (carId: string) => void;
   clearCompareList: () => void;
 }
@@ -15,10 +14,10 @@ interface CompareContextType {
 const CompareContext = createContext<CompareContextType | undefined>(undefined);
 
 export function CompareProvider({ children }: { children: ReactNode }) {
-  const [compareList, setCompareList] = useState<Car[]>([]);
+  const [compareList, setCompareList] = useState<CarWithId[]>([]);
   const { toast } = useToast();
 
-  const addToCompare = (car: Car) => {
+  const addToCompare = (car: CarWithId) => {
     if (compareList.length >= 3) {
       toast({
         title: 'Comparison Limit Reached',

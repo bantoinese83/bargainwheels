@@ -1,4 +1,3 @@
-
 'use client';
 
 import Image from 'next/image';
@@ -9,11 +8,11 @@ import {
   Card,
   CardContent,
 } from '@/components/ui/card';
-import type { Car } from '@/lib/types';
+import type { CarWithId } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface CarCardProps {
-  car: Car;
+  car: CarWithId;
   className?: string;
   priority?: boolean;
 }

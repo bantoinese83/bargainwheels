@@ -1,8 +1,7 @@
+'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CARS, USERS, REVIEWS } from '@/lib/mock-data';
 import {
   Carousel,
   CarouselContent,
@@ -27,23 +26,56 @@ import {
   Wrench,
   MessageSquare,
 } from 'lucide-react';
-import type { UserProfile } from '@/lib/types';
+import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, collection, query } from 'firebase/firestore';
+import type { CarWithId, ReviewWithId, UserProfileWithId } from '@/lib/types';
+import Link from 'next/link';
+import { AddReviewForm } from '@/components/add-review-form';
 
 type CarDetailPageProps = {
   params: { id: string };
 };
 
 export default function CarDetailPage({ params }: CarDetailPageProps) {
-  const car = CARS.find((c) => c.id === params.id);
+  const firestore = useFirestore();
+
+  const carRef = useMemoFirebase(() => {
+    if (!firestore || !params.id) return null;
+    return doc(firestore, 'cars', params.id);
+  }, [firestore, params.id]);
+  const { data: car, isLoading: isLoadingCar } = useDoc<CarWithId>(carRef);
+  
+  const ownerRef = useMemoFirebase(() => {
+    if (!firestore || !car) return null;
+    return doc(firestore, 'users', car.ownerId);
+  }, [firestore, car]);
+  const { data: owner, isLoading: isLoadingOwner } = useDoc<UserProfileWithId>(ownerRef);
+
+  const reviewsQuery = useMemoFirebase(() => {
+    if (!firestore || !params.id) return null;
+    return query(collection(firestore, 'cars', params.id, 'reviews'));
+  }, [firestore, params.id]);
+  const { data: reviews, isLoading: isLoadingReviews } = useCollection<ReviewWithId>(reviewsQuery);
+  
+  const usersInReviews = reviews?.map(r => r.reviewerId) || [];
+  const usersQuery = useMemoFirebase(() => {
+      if (!firestore || usersInReviews.length === 0) return null;
+      // Note: Firestore 'in' queries are limited to 10 items.
+      // For a production app, you might fetch users individually or restructure data.
+      return query(collection(firestore, 'users'));
+  }, [firestore, usersInReviews]);
+  const {data: allUsers, isLoading: isLoadingUsers} = useCollection<UserProfileWithId>(usersQuery);
+
+  if (isLoadingCar || isLoadingOwner || isLoadingReviews || isLoadingUsers) {
+    return <div>Loading...</div>;
+  }
+
   if (!car) {
     notFound();
   }
 
-  const owner = USERS.find((u) => u.id === car.ownerId);
-  const reviews = REVIEWS.filter((r) => r.carId === car.id);
-
   const averageRating =
-    reviews.length > 0
+    reviews && reviews.length > 0
       ? reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length
       : 0;
 
@@ -121,7 +153,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
                 <CardHeader>
                     <h1 className="text-3xl font-bold font-headline">{car.year} {car.make} {car.model}</h1>
                     <div className="flex items-center gap-2">
-                        {reviews.length > 0 && (
+                        {reviews && reviews.length > 0 && (
                             <div className="flex items-center gap-1">
                                 <Star className="w-4 h-4 text-accent fill-accent" />
                                 <span className="font-bold">{averageRating.toFixed(1)}</span>
@@ -133,7 +165,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
                 <CardContent className="space-y-4">
                   <div className="text-4xl font-bold text-primary">${car.price.toFixed(2)}</div>
                   <div className="flex flex-wrap gap-2">
-                    {car.features.map((feature, i) => (
+                    {car.features?.map((feature, i) => (
                       <Badge key={i} variant="secondary">{feature}</Badge>
                     ))}
                   </div>
@@ -171,12 +203,12 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
        {/* Reviews Section */}
         <Card className="mt-8">
             <CardHeader>
-            <CardTitle>Reviews ({reviews.length})</CardTitle>
+            <CardTitle>Reviews ({reviews?.length || 0})</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-            {reviews.length > 0 ? (
+            {reviews && reviews.length > 0 ? (
                 reviews.map((review) => {
-                const reviewer = USERS.find((u) => u.id === review.reviewerId) as UserProfile | undefined;
+                const reviewer = allUsers?.find((u) => u.id === review.reviewerId);
                 return (
                     <div key={review.id} className="flex gap-4">
                     <Avatar>
@@ -202,11 +234,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
                 <p>No reviews yet. Be the first to leave one!</p>
             )}
             <Separator className="my-6" />
-            {/* Add Review Form */}
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Leave a Review</h3>
-              <p className="text-sm text-muted-foreground">You must be logged in and have purchased the car to leave a review.</p>
-            </div>
+            <AddReviewForm carId={params.id} />
             </CardContent>
         </Card>
     </div>

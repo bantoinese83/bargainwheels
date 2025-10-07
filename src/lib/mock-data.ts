@@ -172,3 +172,6 @@ export const REVIEWS: Review[] = [
     createdAt: new Date().toISOString(),
   },
 ];
+
+// This file is now mainly for reference, as the app uses Firestore.
+// You can remove it if you no longer need the mock data structure as a reference.

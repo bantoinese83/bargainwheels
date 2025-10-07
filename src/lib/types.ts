@@ -47,3 +47,7 @@ export type Review = {
   comment: string;
   createdAt: string;
 };
+
+export type CarWithId = Car & { id: string };
+export type ReviewWithId = Review & { id: string };
+export type UserProfileWithId = UserProfile & { id: string };

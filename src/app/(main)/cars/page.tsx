@@ -1,18 +1,47 @@
+'use client';
 
 import { CarCard } from '@/components/car-card';
-import { CARS } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Info, PlayCircle } from 'lucide-react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, limit } from "firebase/firestore";
+import type { CarWithId } from '@/lib/types';
+
 
 export default function BrowseCarsPage() {
-  const availableCars = CARS.filter((car) => car.status === 'available');
-  const featuredCar = availableCars[0];
-  const justListed = availableCars.slice(0, 4);
-  const popularMakes = availableCars.slice(4, 8);
+  const firestore = useFirestore();
+  
+  const availableCarsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'cars'), where('status', '==', 'available'));
+  }, [firestore]);
+
+  const { data: availableCars, isLoading } = useCollection<CarWithId>(availableCarsQuery);
+
+  const justListedQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'cars'), where('status', '==', 'available'), limit(4));
+  }, [firestore]);
+
+  const { data: justListed, isLoading: isLoadingJustListed } = useCollection<CarWithId>(justListedQuery);
+
+  const popularMakesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    // This is a simplified "popular makes", for a real app we'd need aggregation
+    return query(collection(firestore, 'cars'), where('status', '==', 'available'), limit(4));
+  }, [firestore]);
+
+  const { data: popularMakes, isLoading: isLoadingPopularMakes } = useCollection<CarWithId>(popularMakesQuery);
+  
+  const featuredCar = availableCars?.[0];
+
+  if (isLoading) {
+    return <div>Loading cars...</div>
+  }
 
   return (
     <div className="space-y-16">
@@ -97,7 +126,7 @@ export default function BrowseCarsPage() {
         <section>
           <h2 className="text-3xl font-headline font-bold mb-6">Just Listed</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {justListed.map((car) => (
+            {isLoadingJustListed ? <p>Loading...</p> : justListed?.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>
@@ -107,7 +136,7 @@ export default function BrowseCarsPage() {
         <section>
           <h2 className="text-3xl font-headline font-bold mb-6">Popular Makes</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {popularMakes.map((car) => (
+            {isLoadingPopularMakes ? <p>Loading...</p> : popularMakes?.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>

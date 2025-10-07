@@ -25,6 +25,9 @@ import {
 import { toast } from '@/hooks/use-toast';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ImproveCarListingInput } from '@/ai/flows/improve-car-listing';
+import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
 
 export const carFormSchema = z.object({
   make: z.string().min(2, 'Make is required.'),
@@ -41,6 +44,7 @@ export const carFormSchema = z.object({
   VIN: z.string().length(17, 'VIN must be 17 characters.').optional().or(z.literal('')),
   description: z.string().min(20, 'Description must be at least 20 characters.'),
   imageUrls: z.array(z.string()).optional(),
+  features: z.array(z.string()).optional(),
 });
 
 type ListCarFormProps = {
@@ -48,6 +52,10 @@ type ListCarFormProps = {
 };
 
 export function ListCarForm({ setFormData }: ListCarFormProps) {
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const router = useRouter();
+
   const form = useForm<z.infer<typeof carFormSchema>>({
     resolver: zodResolver(carFormSchema),
     defaultValues: {
@@ -62,22 +70,40 @@ export function ListCarForm({ setFormData }: ListCarFormProps) {
       VIN: '',
       description: 'A reliable and fuel-efficient sedan. Well-maintained with regular oil changes. Some minor cosmetic scratches on the rear bumper but runs great. Perfect for a first car or a city commuter.',
       imageUrls: ['https://picsum.photos/seed/car1/800/600'],
+      features: ['Air Conditioning', 'Power Windows'],
     },
   });
 
-  function onSubmit(values: z.infer<typeof carFormSchema>) {
+  async function onSubmit(values: z.infer<typeof carFormSchema>) {
+    if (!firestore || !user) return;
+    
+    const carData = {
+        ...values,
+        ownerId: user.uid,
+        status: 'available' as const,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+
+    const carsCollection = collection(firestore, 'cars');
+    await addDocumentNonBlocking(carsCollection, carData);
+
+    const userCollection = collection(firestore, `users/${user.uid}/cars`);
+    await addDocumentNonBlocking(userCollection, carData);
+
     toast({
       title: 'Listing Submitted!',
       description: 'Your car is now live on BargainWheels.',
     });
-    console.log(values);
+    router.push('/dashboard/listings');
   }
 
   const handleFormChange = () => {
     const values = form.getValues();
     const parsed = carFormSchema.safeParse(values);
     if(parsed.success){
-        setFormData(parsed.data);
+        const { features, ...rest } = parsed.data;
+        setFormData({ ...rest, imageUrls: rest.imageUrls || []});
     }
   };
 
