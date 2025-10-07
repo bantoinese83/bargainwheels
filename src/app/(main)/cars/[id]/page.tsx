@@ -38,6 +38,49 @@ type CarDetailPageProps = {
   params: { id: string };
 };
 
+function ReviewItem({ review }: { review: ReviewWithId }) {
+    const firestore = useFirestore();
+
+    const reviewerRef = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return doc(firestore, 'users', review.reviewerId);
+    }, [firestore, review.reviewerId]);
+    const { data: reviewer, isLoading } = useDoc<UserProfileWithId>(reviewerRef);
+
+    if (isLoading || !reviewer) {
+        return (
+             <div className="flex gap-4 animate-pulse">
+                <div className="w-10 h-10 rounded-full bg-muted"></div>
+                <div className='space-y-2'>
+                    <div className="h-4 w-24 bg-muted rounded"></div>
+                    <div className="h-3 w-32 bg-muted rounded"></div>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="flex gap-4">
+            <Avatar>
+                <AvatarImage src={reviewer?.avatarUrl} alt={reviewer?.username} data-ai-hint="user portrait"/>
+                <AvatarFallback>{reviewer?.username.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <div>
+                <div className="flex items-center gap-2 mb-1">
+                <p className="font-semibold">{reviewer?.username}</p>
+                <div className="flex items-center">
+                    {[...Array(5)].map((_, i) => (
+                    <Star key={i} className={`w-4 h-4 ${i < review.rating ? 'text-accent fill-accent' : 'text-muted-foreground'}`}/>
+                    ))}
+                </div>
+                </div>
+                <p className="text-muted-foreground text-sm">{new Date(review.createdAt).toLocaleDateString()}</p>
+                <p className="mt-2">{review.comment}</p>
+            </div>
+        </div>
+    )
+}
+
 export default function CarDetailPage({ params }: CarDetailPageProps) {
   const firestore = useFirestore();
 
@@ -59,16 +102,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
   }, [firestore, params.id]);
   const { data: reviews, isLoading: isLoadingReviews } = useCollection<ReviewWithId>(reviewsQuery);
   
-  const usersInReviews = reviews?.map(r => r.reviewerId) || [];
-  const usersQuery = useMemoFirebase(() => {
-      if (!firestore || usersInReviews.length === 0) return null;
-      // Note: Firestore 'in' queries are limited to 10 items.
-      // For a production app, you might fetch users individually or restructure data.
-      return query(collection(firestore, 'users'));
-  }, [firestore, usersInReviews]);
-  const {data: allUsers, isLoading: isLoadingUsers} = useCollection<UserProfileWithId>(usersQuery);
-
-  if (isLoadingCar || isLoadingOwner || isLoadingReviews || isLoadingUsers) {
+  if (isLoadingCar || isLoadingOwner || isLoadingReviews) {
     return <div>Loading...</div>;
   }
 
@@ -209,29 +243,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
             </CardHeader>
             <CardContent className="space-y-6">
             {reviews && reviews.length > 0 ? (
-                reviews.map((review) => {
-                const reviewer = allUsers?.find((u) => u.id === review.reviewerId);
-                return (
-                    <div key={review.id} className="flex gap-4">
-                    <Avatar>
-                        <AvatarImage src={reviewer?.avatarUrl} alt={reviewer?.username} data-ai-hint="user portrait"/>
-                        <AvatarFallback>{reviewer?.username.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                        <div className="flex items-center gap-2 mb-1">
-                        <p className="font-semibold">{reviewer?.username}</p>
-                        <div className="flex items-center">
-                            {[...Array(5)].map((_, i) => (
-                            <Star key={i} className={`w-4 h-4 ${i < review.rating ? 'text-accent fill-accent' : 'text-muted-foreground'}`}/>
-                            ))}
-                        </div>
-                        </div>
-                        <p className="text-muted-foreground text-sm">{new Date(review.createdAt).toLocaleDateString()}</p>
-                        <p className="mt-2">{review.comment}</p>
-                    </div>
-                    </div>
-                );
-                })
+                reviews.map((review) => <ReviewItem key={review.id} review={review} />)
             ) : (
                 <EmptyState
                     icon={MessageCircle}

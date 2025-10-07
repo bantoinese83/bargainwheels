@@ -1,10 +1,12 @@
+import { FieldValue } from "firebase/firestore";
+
 export type UserProfile = {
   id: string;
   username: string;
   email: string;
   avatarUrl?: string;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: FieldValue | string;
+  updatedAt: FieldValue | string;
   isSeller: boolean;
 };
 
@@ -23,8 +25,8 @@ export type Car = {
   transmission: 'automatic' | 'manual';
   fuelType: 'gasoline' | 'diesel' | 'electric' | 'hybrid';
   VIN: string;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: FieldValue | string;
+  updatedAt: FieldValue | string;
   features: string[];
 };
 
@@ -45,7 +47,7 @@ export type Review = {
   reviewerId: string;
   rating: number;
   comment: string;
-  createdAt: string;
+  createdAt: FieldValue | string;
 };
 
 export type CarWithId = Car & { id: string };

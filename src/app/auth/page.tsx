@@ -10,8 +10,8 @@ import { Button } from '@/components/ui/button';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAuth } from '@/firebase';
-import { initiateEmailSignUp, initiateEmailSignIn } from '@/firebase/non-blocking-login';
+import { useFirestore, useAuth } from '@/firebase';
+import { handleEmailSignUp, handleEmailSignIn } from '@/firebase/auth/auth-operations';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
@@ -34,6 +34,7 @@ type SignupInputs = z.infer<typeof signupSchema>;
 
 export default function AuthPage() {
   const auth = useAuth();
+  const firestore = useFirestore();
   const { toast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -55,41 +56,42 @@ export default function AuthPage() {
     resolver: zodResolver(signupSchema),
   });
 
-  const handleLogin: SubmitHandler<LoginInputs> = (data) => {
-    try {
-      initiateEmailSignIn(auth, data.email, data.password);
+  const onLoginSubmit: SubmitHandler<LoginInputs> = async (data) => {
+    const { error } = await handleEmailSignIn(auth, data.email, data.password);
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Login Failed',
+        description: error.message || 'An unexpected error occurred.',
+      });
+    } else {
       toast({
         title: 'Login Successful',
         description: "You're now logged in.",
       });
       router.push(redirectUrl);
-    } catch (error: any) {
-       toast({
-        variant: 'destructive',
-        title: 'Login Failed',
-        description: error.message || 'An unexpected error occurred.',
-      });
     }
   };
 
-  const handleSignup: SubmitHandler<SignupInputs> = (data) => {
-    try {
-      initiateEmailSignUp(auth, data.email, data.password);
-       toast({
-        title: 'Signup Successful',
-        description: "Welcome! You can now log in.",
-      });
-      router.push(redirectUrl);
-    } catch (error: any) {
+  const onSignupSubmit: SubmitHandler<SignupInputs> = async (data) => {
+    if (!firestore) return;
+    const { error } = await handleEmailSignUp(auth, firestore, data.email, data.password, data.username);
+     if (error) {
        toast({
         variant: 'destructive',
         title: 'Signup Failed',
         description: error.message || 'An unexpected error occurred.',
       });
+    } else {
+       toast({
+        title: 'Signup Successful',
+        description: "Welcome! You can now log in.",
+      });
+      router.push(redirectUrl);
     }
   };
   
-  if (isUserLoading) {
+  if (isUserLoading || user) {
     return <div className="flex min-h-screen items-center justify-center">Loading...</div>
   }
 
@@ -112,7 +114,7 @@ export default function AuthPage() {
           
           <TabsContent value="login">
             <Card>
-              <form onSubmit={loginForm.handleSubmit(handleLogin)}>
+              <form onSubmit={loginForm.handleSubmit(onLoginSubmit)}>
                 <CardHeader>
                   <CardTitle>Welcome Back</CardTitle>
                   <CardDescription>Enter your credentials to access your account.</CardDescription>
@@ -135,7 +137,7 @@ export default function AuthPage() {
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button type="submit" className="w-full">Login</Button>
+                  <Button type="submit" className="w-full" disabled={loginForm.formState.isSubmitting}>Login</Button>
                 </CardFooter>
               </form>
             </Card>
@@ -143,7 +145,7 @@ export default function AuthPage() {
 
           <TabsContent value="signup">
             <Card>
-               <form onSubmit={signupForm.handleSubmit(handleSignup)}>
+               <form onSubmit={signupForm.handleSubmit(onSignupSubmit)}>
                 <CardHeader>
                   <CardTitle>Create an Account</CardTitle>
                   <CardDescription>Join BargainWheels to start buying and selling.</CardDescription>
@@ -166,7 +168,7 @@ export default function AuthPage() {
                   </div>
                 </CardContent>
                 <CardFooter>
-                  <Button type="submit" className="w-full">Sign Up</Button>
+                  <Button type="submit" className="w-full" disabled={signupForm.formState.isSubmitting}>Sign Up</Button>
                 </CardFooter>
               </form>
             </Card>
