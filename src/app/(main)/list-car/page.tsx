@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { ListCarForm, carFormSchema } from '@/components/list-car-form';
 import { ListingImprovementAssistant } from '@/components/listing-improvement-assistant';
 import type { ImproveCarListingInput } from '@/ai/flows/improve-car-listing';
-import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, addDocumentNonBlocking, useMemoFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -64,9 +64,15 @@ export default function ListCarPage() {
       router.push('/auth?redirect=/list-car');
     }
   }, [user, isUserLoading, router]);
+  
+  const carsCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'cars');
+  }, [firestore]);
+
 
   const onSubmit = async (values: z.infer<typeof carFormSchema>) => {
-    if (!firestore || !user) return;
+    if (!firestore || !user || !carsCollectionRef) return;
     
     const carData = {
         ...values,
@@ -76,12 +82,11 @@ export default function ListCarPage() {
         updatedAt: serverTimestamp(),
     };
 
-    const carsCollection = collection(firestore, 'cars');
-    const newCarRef = await addDocumentNonBlocking(carsCollection, carData);
-
+    const newCarRef = await addDocumentNonBlocking(carsCollectionRef, carData);
+    
     if (newCarRef) {
-      const userCollection = collection(firestore, `users/${user.uid}/cars`);
-      await addDocumentNonBlocking(userCollection, { ...carData, id: newCarRef.id });
+      const userCarCollectionRef = collection(firestore, `users/${user.uid}/cars`);
+      await addDocumentNonBlocking(userCarCollectionRef, { ...carData, id: newCarRef.id });
     }
 
     toast({
