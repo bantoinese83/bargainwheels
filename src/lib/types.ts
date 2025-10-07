@@ -28,6 +28,7 @@ export type Car = {
   createdAt: FieldValue | string;
   updatedAt: FieldValue | string;
   features: string[];
+  buyerId?: string;
 };
 
 export type Transaction = {
@@ -35,10 +36,10 @@ export type Transaction = {
   carId: string;
   buyerId: string;
   sellerId: string;
-  transactionDate: string;
+  transactionDate: FieldValue | string;
   amount: number;
   status: 'pending' | 'completed' | 'cancelled';
-  paymentIntentId: string;
+  paymentIntentId?: string;
 };
 
 export type Review = {
@@ -53,3 +54,4 @@ export type Review = {
 export type CarWithId = Car & { id: string };
 export type ReviewWithId = Review & { id: string };
 export type UserProfileWithId = UserProfile & { id: string };
+export type TransactionWithId = Transaction & { id: string };

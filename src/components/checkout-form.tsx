@@ -7,15 +7,70 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import type { Car } from '@/lib/types';
+import type { CarWithId } from '@/lib/types';
+import { useUser, useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking, useMemoFirebase } from '@/firebase';
+import { doc, collection, serverTimestamp } from 'firebase/firestore';
+import { toast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+
 
 type CheckoutFormProps = {
-  car: Car;
+  car: CarWithId;
 };
 
 export function CheckoutForm({ car }: CheckoutFormProps) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const router = useRouter();
   const processingFee = 29.99;
   const total = car.price + processingFee;
+
+  const carRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return doc(firestore, 'cars', car.id);
+  }, [firestore, car.id]);
+
+  const transactionsCollectionRef = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'transactions');
+  }, [firestore]);
+
+
+  const handleConfirmPurchase = async () => {
+    if (!user || !firestore || !carRef || !transactionsCollectionRef) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'You must be logged in to make a purchase.',
+      });
+      return;
+    }
+
+    // 1. Create a transaction document
+    const transactionData = {
+      carId: car.id,
+      buyerId: user.uid,
+      sellerId: car.ownerId,
+      transactionDate: serverTimestamp(),
+      amount: total,
+      status: 'completed' as const, // Assuming instant completion for this mock
+    };
+    await addDocumentNonBlocking(transactionsCollectionRef, transactionData);
+
+    // 2. Update the car document
+    updateDocumentNonBlocking(carRef, {
+      status: 'sold',
+      buyerId: user.uid,
+    });
+    
+    toast({
+      title: 'Purchase Confirmed!',
+      description: `Congratulations on your new ${car.year} ${car.make} ${car.model}!`,
+    });
+
+    router.push('/dashboard/purchases');
+  }
+
 
   return (
     <div className="container mx-auto max-w-4xl px-4 py-12">
@@ -100,7 +155,7 @@ export function CheckoutForm({ car }: CheckoutFormProps) {
                 </div>
             </CardContent>
             <CardFooter>
-                 <Button className="w-full bg-accent hover:bg-accent/90" onClick={() => alert('Purchase confirmed! (Simulation)')}>Confirm Purchase</Button>
+                 <Button className="w-full bg-accent hover:bg-accent/90" onClick={handleConfirmPurchase}>Confirm Purchase</Button>
             </CardFooter>
            </Card>
         </div>

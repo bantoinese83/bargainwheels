@@ -8,10 +8,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Info, PlayCircle, Car } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit, orderBy } from "firebase/firestore";
+import { collection, query, where, limit, orderBy, QueryConstraint } from "firebase/firestore";
 import type { CarWithId } from '@/lib/types';
 import { EmptyState } from '@/components/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useState } from 'react';
+import { useDebounce } from 'use-debounce';
 
 
 function BrowseCarsSkeleton() {
@@ -58,11 +60,40 @@ function BrowseCarsSkeleton() {
 
 export default function BrowseCarsPage() {
   const firestore = useFirestore();
+
+  const [search, setSearch] = useState('');
+  const [debouncedSearch] = useDebounce(search, 500);
+  const [priceRange, setPriceRange] = useState('');
+  const [yearRange, setYearRange] = useState('');
   
   const availableCarsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'cars'), where('status', '==', 'available'));
-  }, [firestore]);
+    
+    const constraints: QueryConstraint[] = [where('status', '==', 'available')];
+
+    if (debouncedSearch) {
+        constraints.push(where('make', '>=', debouncedSearch));
+        constraints.push(where('make', '<=', debouncedSearch + '\uf8ff'));
+    }
+
+    if (priceRange) {
+        const [min, max] = priceRange.split('-').map(Number);
+        constraints.push(where('price', '>=', min));
+        constraints.push(where('price', '<=', max));
+    }
+
+    if (yearRange) {
+        if (yearRange === 'before-2000') {
+            constraints.push(where('year', '<', 2000));
+        } else {
+            const [min, max] = yearRange.split('-').map(Number);
+            constraints.push(where('year', '>=', min));
+            constraints.push(where('year', '<=', max));
+        }
+    }
+
+    return query(collection(firestore, 'cars'), ...constraints);
+  }, [firestore, debouncedSearch, priceRange, yearRange]);
 
   const { data: availableCars, isLoading } = useCollection<CarWithId>(availableCarsQuery);
 
@@ -73,13 +104,17 @@ export default function BrowseCarsPage() {
 
   const { data: justListed, isLoading: isLoadingJustListed } = useCollection<CarWithId>(justListedQuery);
   
-  const featuredCar = availableCars?.[0];
+  const featuredCar = justListed?.[0];
+
+  const handleSearch = () => {
+    // This is handled by the useMemoFirebase hook reacting to state changes.
+  };
 
   if (isLoading || isLoadingJustListed) {
     return <BrowseCarsSkeleton />
   }
 
-  if (!availableCars || availableCars.length === 0) {
+  if (!justListed || justListed.length === 0) {
     return (
         <div className="container mx-auto px-4 py-12">
             <EmptyState
@@ -140,38 +175,45 @@ export default function BrowseCarsPage() {
       <div className="container mx-auto px-4 space-y-12">
         {/* Filters */}
         <section className="p-4 border rounded-lg bg-card/50 backdrop-blur-sm -mt-28 relative z-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-            <div className="space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <div className="space-y-2 lg:col-span-2">
               <label htmlFor="make-model" className="text-sm font-medium">Make & Model</label>
-              <Input id="make-model" placeholder="e.g., Honda Civic" />
+              <Input 
+                id="make-model" 
+                placeholder="e.g., Honda" 
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <label htmlFor="price-range" className="text-sm font-medium">Price Range</label>
-              <Select>
+              <Select value={priceRange} onValueChange={setPriceRange}>
                 <SelectTrigger id="price-range">
                   <SelectValue placeholder="Any Price" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="">Any Price</SelectItem>
                   <SelectItem value="0-500">$0 - $500</SelectItem>
-                  <SelectItem value="500-750">$500 - $750</SelectItem>
-                  <SelectItem value="750-999">$750 - $999.99</SelectItem>
+                  <SelectItem value="501-750">$501 - $750</SelectItem>
+                  <SelectItem value="751-999.99">$751 - $999.99</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
               <label htmlFor="year" className="text-sm font-medium">Year</label>
-              <Select>
+              <Select value={yearRange} onValueChange={setYearRange}>
                 <SelectTrigger id="year">
                   <SelectValue placeholder="Any Year" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="">Any Year</SelectItem>
                   <SelectItem value="2005-2010">2005 - 2010</SelectItem>
                   <SelectItem value="2000-2004">2000 - 2004</SelectItem>
                   <SelectItem value="before-2000">Before 2000</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <Button className="w-full">Search</Button>
+            <Button className="w-full" onClick={handleSearch}>Search</Button>
           </div>
         </section>
 
@@ -193,9 +235,20 @@ export default function BrowseCarsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {isLoading ? 
               [...Array(8)].map((_, i) => <CarCardSkeleton key={i} />)
-              : availableCars?.map((car) => (
-              <CarCard key={car.id} car={car} />
-            ))}
+              : availableCars && availableCars.length > 0 ? (
+                availableCars.map((car) => (
+                    <CarCard key={car.id} car={car} />
+                ))
+              ) : (
+                <div className="col-span-full">
+                    <EmptyState
+                        icon={Car}
+                        title="No Matching Cars"
+                        description="No cars matched your current filters. Try broadening your search."
+                    />
+                </div>
+              )
+            }
           </div>
         </section>
       </div>
