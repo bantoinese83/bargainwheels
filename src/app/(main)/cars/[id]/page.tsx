@@ -160,8 +160,7 @@ function CarDetailSkeleton() {
     );
 }
 
-export default function CarDetailPage({ params }: CarDetailPageProps) {
-  const { id: carId } = params;
+export default function CarDetailPage({ params: { id: carId } }: CarDetailPageProps) {
   const firestore = useFirestore();
 
   const carRef = useMemoFirebase(() => {
