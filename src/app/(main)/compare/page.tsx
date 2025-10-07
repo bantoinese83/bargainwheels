@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Tag, Gauge, Calendar, Palette, GitCommitHorizontal, Fuel, Wrench, ShieldCheck, Star } from 'lucide-react';
+import { Tag, Gauge, Calendar, Palette, GitCommitHorizontal, Fuel, Wrench, ShieldCheck, Star, CarIcon } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { CarWithId } from '@/lib/types';
+import { EmptyState } from '@/components/empty-state';
 
 type SpecRowProps = {
     label: string;
@@ -81,12 +82,12 @@ export default function ComparePage() {
         const fetchCars = async () => {
             if (!firestore || carIds.length === 0) {
                 setIsLoading(false);
+                setCarsToCompare([]);
                 return;
             }
             setIsLoading(true);
             const carPromises = carIds.map(id => {
                 const carRef = doc(firestore, 'cars', id);
-                // This is a simplified fetch, not using useDoc as we need to aggregate results
                 const { getDoc } = require('firebase/firestore');
                 return getDoc(carRef);
             });
@@ -109,17 +110,21 @@ export default function ComparePage() {
 
     if (carsToCompare.length === 0) {
         return (
-            <div className="container mx-auto px-4 py-12 text-center">
-                <h1 className="text-3xl font-bold mb-4">Nothing to Compare</h1>
-                <p className="text-muted-foreground mb-6">Please select some cars to compare first.</p>
-                <Button asChild>
-                    <Link href="/cars">Browse Cars</Link>
-                </Button>
+            <div className="container mx-auto px-4 py-12">
+                <EmptyState
+                    icon={CarIcon}
+                    title="Nothing to Compare"
+                    description="Please select at least one car to start a comparison."
+                    action={
+                        <Button asChild>
+                            <Link href="/cars">Browse Cars</Link>
+                        </Button>
+                    }
+                />
             </div>
         );
     }
     
-    // Ensure we have data for up to 3 cars for layout stability
     const displayCars = [
         ...carsToCompare,
         ...Array(3 - carsToCompare.length).fill(null)
@@ -174,7 +179,7 @@ export default function ComparePage() {
                         <div className="col-span-1"></div>
                         {displayCars.map((car, index) => (
                             <div key={car?.id || `features-placeholder-${index}`} className="col-span-1 space-y-2">
-                                {car && car.features ? (
+                                {car && car.features && car.features.length > 0 ? (
                                     car.features.map(feature => (
                                         <div key={feature} className="flex items-center gap-2 text-sm">
                                             <Star className="w-4 h-4 text-accent fill-accent" />
@@ -182,7 +187,7 @@ export default function ComparePage() {
                                         </div>
                                     ))
                                 ) : (
-                                    <div className="text-muted-foreground">-</div>
+                                    <div className="text-muted-foreground text-sm italic">{car ? 'No features listed' : '-'}</div>
                                 )}
                             </div>
                         ))}

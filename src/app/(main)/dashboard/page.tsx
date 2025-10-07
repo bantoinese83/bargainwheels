@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
 import type { CarWithId } from "@/lib/types";
+import { EmptyState } from "@/components/empty-state";
+import { List } from "lucide-react";
 
 export default function DashboardPage() {
     const { user } = useUser();
@@ -43,12 +45,16 @@ export default function DashboardPage() {
                     ))}
                 </div>
             ) : (
-                <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                    <p className="text-muted-foreground">You don't have any active listings.</p>
-                    <Button asChild className="mt-4">
-                        <Link href="/list-car">List Your First Car</Link>
-                    </Button>
-                </div>
+                <EmptyState
+                    icon={List}
+                    title="You have no active listings"
+                    description="You haven't listed any cars for sale yet. Get started by listing your first car."
+                    action={
+                        <Button asChild>
+                            <Link href="/list-car">List Your First Car</Link>
+                        </Button>
+                    }
+                />
             )}
         </div>
     );

@@ -6,10 +6,11 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Info, PlayCircle } from 'lucide-react';
+import { Info, PlayCircle, Car } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit } from "firebase/firestore";
 import type { CarWithId } from '@/lib/types';
+import { EmptyState } from '@/components/empty-state';
 
 
 export default function BrowseCarsPage() {
@@ -40,7 +41,24 @@ export default function BrowseCarsPage() {
   const featuredCar = availableCars?.[0];
 
   if (isLoading) {
-    return <div>Loading cars...</div>
+    return <div className="container mx-auto px-4 py-12 text-center"><p>Loading cars...</p></div>
+  }
+
+  if (!availableCars || availableCars.length === 0) {
+    return (
+        <div className="container mx-auto px-4 py-12">
+            <EmptyState
+                icon={Car}
+                title="No Cars Available"
+                description="There are currently no cars for sale. Check back later or list your own car!"
+                action={
+                    <Button asChild>
+                        <Link href="/list-car">List a Car</Link>
+                    </Button>
+                }
+            />
+        </div>
+    )
   }
 
   return (
@@ -66,7 +84,7 @@ export default function BrowseCarsPage() {
                 {featuredCar.description}
               </p>
               <div className="flex items-center gap-4">
-                <Button size="lg" asChild className="bg-primary hover:bg-primary/90">
+                <Button size="lg" asChild>
                     <Link href={`/checkout/${featuredCar.id}`}>
                         <PlayCircle className="mr-2" />
                         Buy Now - ${featuredCar.price.toFixed(2)}
@@ -118,7 +136,7 @@ export default function BrowseCarsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <Button className="w-full bg-primary hover:bg-primary/90">Search</Button>
+            <Button className="w-full">Search</Button>
           </div>
         </section>
 

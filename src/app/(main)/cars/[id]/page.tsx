@@ -25,12 +25,14 @@ import {
   Tag,
   Wrench,
   MessageSquare,
+  MessageCircle,
 } from 'lucide-react';
 import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc, collection, query } from 'firebase/firestore';
 import type { CarWithId, ReviewWithId, UserProfileWithId } from '@/lib/types';
 import Link from 'next/link';
 import { AddReviewForm } from '@/components/add-review-form';
+import { EmptyState } from '@/components/empty-state';
 
 type CarDetailPageProps = {
   params: { id: string };
@@ -189,7 +191,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
             </Card>
 
             <div className="grid grid-cols-1 gap-2">
-              <Button size="lg" asChild className="bg-accent hover:bg-accent/90">
+              <Button size="lg" asChild>
                 <Link href={`/checkout/${car.id}`}>Buy Now</Link>
               </Button>
               <Button size="lg" variant="outline">
@@ -231,7 +233,12 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
                 );
                 })
             ) : (
-                <p>No reviews yet. Be the first to leave one!</p>
+                <EmptyState
+                    icon={MessageCircle}
+                    title="No reviews yet"
+                    description="Be the first to share your thoughts on this car."
+                    className="py-8"
+                />
             )}
             <Separator className="my-6" />
             <AddReviewForm carId={params.id} />
