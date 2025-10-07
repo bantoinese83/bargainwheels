@@ -1,4 +1,6 @@
+
 import { Header } from '@/components/header';
+import { Footer } from '@/components/footer';
 import { CompareProvider } from '@/context/CompareContext';
 import { CompareTray } from '@/components/compare-tray';
 
@@ -12,6 +14,7 @@ export default function MainLayout({
         <div className="flex min-h-screen flex-col bg-background">
         <Header />
         <main className="flex-1">{children}</main>
+        <Footer />
         <CompareTray />
         </div>
     </CompareProvider>

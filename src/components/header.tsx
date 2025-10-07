@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  List,
+  Settings,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,10 +29,12 @@ import {
 } from '@/components/ui/sheet';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { Separator } from './ui/separator';
 
 const navLinks = [
   { href: '/cars', label: 'Browse' },
   { href: '/list-car', label: 'List a Car' },
+  { href: '/compare', label: 'Compare' },
 ];
 
 export function Header() {
@@ -48,78 +52,82 @@ export function Header() {
   return (
     <header className={cn(
         "sticky top-0 z-50 w-full transition-all duration-300",
-        isScrolled ? "border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60" : "bg-transparent"
+        isScrolled || !['/', '/cars'].includes(pathname)
+          ? "border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60"
+          : "bg-gradient-to-b from-black/70 to-transparent"
     )}>
       <div className="container flex h-16 items-center">
-        <div className="mr-4 hidden md:flex">
-          <Link href="/cars" className="flex items-center gap-2">
-            <Car className="h-6 w-6 text-primary" />
-            <span className="font-bold text-lg">BargainWheels</span>
-          </Link>
-        </div>
-
-        <div className="flex w-full items-center justify-between md:justify-start">
-           <div className="md:hidden">
-             <Sheet>
-                <SheetTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    <Menu className="h-5 w-5" />
-                    <span className="sr-only">Toggle Menu</span>
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="sm:max-w-xs">
-                  <nav className="flex flex-col gap-4 mt-8">
-                     <Link href="/cars" className="flex items-center gap-2 mb-4">
-                        <Car className="h-6 w-6 text-primary" />
-                        <span className="font-bold text-lg">BargainWheels</span>
+        {/* Mobile Menu & Logo */}
+        <div className="flex items-center md:hidden">
+            <Sheet>
+            <SheetTrigger asChild>
+                <Button variant="ghost" size="icon">
+                <Menu className="h-6 w-6" />
+                <span className="sr-only">Toggle Menu</span>
+                </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[240px] bg-background">
+                <nav className="flex flex-col gap-4 mt-8">
+                    <Link href="/cars" className="flex items-center gap-2 mb-4">
+                    <Car className="h-7 w-7 text-primary" />
+                    <span className="font-bold text-xl">BargainWheels</span>
                     </Link>
                     {navLinks.map((link) => (
-                      <Link
+                    <Link
                         key={link.href}
                         href={link.href}
                         className={cn(
-                          'text-lg font-medium transition-colors hover:text-primary',
-                          pathname === link.href
+                        'text-lg font-medium transition-colors hover:text-primary',
+                        pathname.startsWith(link.href)
                             ? 'text-primary'
                             : 'text-muted-foreground'
                         )}
-                      >
+                    >
                         {link.label}
-                      </Link>
+                    </Link>
                     ))}
-                  </nav>
-                </SheetContent>
-              </Sheet>
-           </div>
-
-
-          <div className="hidden md:flex md:items-center md:gap-6 text-sm">
-            <nav className="flex items-center gap-6">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={cn(
-                    'font-medium transition-colors hover:text-primary',
-                    pathname.startsWith(link.href)
-                      ? 'text-foreground'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
+                     <Separator />
+                     <Link href="/dashboard" className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary">Dashboard</Link>
+                     <Link href="/auth" className="text-lg font-medium text-muted-foreground transition-colors hover:text-primary">Logout</Link>
+                </nav>
+            </SheetContent>
+            </Sheet>
+        </div>
+        
+        {/* Desktop Logo */}
+        <div className="hidden md:flex">
+          <Link href="/cars" className="flex items-center gap-2">
+            <Car className="h-7 w-7 text-primary" />
+            <span className="font-bold text-xl">BargainWheels</span>
+          </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-end gap-4">
-          <div className="relative w-full max-w-sm hidden sm:block">
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex md:items-center md:gap-6 text-sm ml-8">
+            {navLinks.map((link) => (
+            <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                'font-medium transition-colors hover:text-primary',
+                pathname.startsWith(link.href)
+                    ? 'text-foreground'
+                    : 'text-muted-foreground'
+                )}
+            >
+                {link.label}
+            </Link>
+            ))}
+        </nav>
+
+        {/* Search and User Menu */}
+        <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
+          <div className="relative w-full max-w-xs hidden sm:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Search for cars..."
-              className="pl-9"
+              className="pl-9 bg-secondary/50"
             />
           </div>
 
@@ -130,7 +138,7 @@ export function Header() {
                 <span className="sr-only">Toggle user menu</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>My Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
@@ -139,6 +147,19 @@ export function Header() {
                   <span>Dashboard</span>
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/listings">
+                  <List className="mr-2 h-4 w-4" />
+                  <span>My Listings</span>
+                </Link>
+              </DropdownMenuItem>
+               <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings">
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Settings</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link href="/auth">
                   <LogOut className="mr-2 h-4 w-4" />

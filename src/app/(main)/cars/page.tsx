@@ -11,8 +11,8 @@ import { Info, PlayCircle } from 'lucide-react';
 export default function BrowseCarsPage() {
   const availableCars = CARS.filter((car) => car.status === 'available');
   const featuredCar = availableCars[0];
-  const justListed = availableCars.slice(1, 5);
-  const popularMakes = availableCars.slice(5, 9);
+  const justListed = availableCars.slice(0, 4);
+  const popularMakes = availableCars.slice(4, 8);
 
   return (
     <div className="space-y-16">
