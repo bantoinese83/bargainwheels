@@ -8,6 +8,7 @@ import {
   FirestoreError,
   QuerySnapshot,
   CollectionReference,
+  where,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -33,7 +34,8 @@ export interface InternalQuery extends Query<DocumentData> {
     path: {
       canonicalString(): string;
       toString(): string;
-    }
+    },
+    filters: ReturnType<typeof where>[]
   }
 }
 
@@ -68,6 +70,21 @@ export function useCollection<T = any>(
       setError(null);
       return;
     }
+    
+    // Firestore 'in' queries cannot be empty. This is a workaround to prevent an error.
+    if(memoizedTargetRefOrQuery.type === 'query') {
+      const internalQuery = memoizedTargetRefOrQuery as unknown as InternalQuery;
+      const hasEmptyInFilter = internalQuery._query.filters.some(f => {
+        const filterJson = f.toJSON();
+        return filterJson.op === 'in' && Array.isArray(filterJson.value) && filterJson.value.length === 0;
+      });
+      if(hasEmptyInFilter) {
+        setData([]);
+        setIsLoading(false);
+        return;
+      }
+    }
+
 
     setIsLoading(true);
     setError(null);

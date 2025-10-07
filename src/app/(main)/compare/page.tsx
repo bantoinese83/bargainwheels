@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Tag, Gauge, Calendar, Palette, GitCommitHorizontal, Fuel, Wrench, ShieldCheck, Star, CarIcon } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { CarWithId } from '@/lib/types';
@@ -20,7 +20,7 @@ type SpecRowProps = {
 
 const SpecRow: React.FC<SpecRowProps> = ({ label, icon: Icon, values }) => {
     const firstValue = values[0];
-    const isDifferent = values.some(val => val !== firstValue);
+    const isDifferent = values.some(val => val !== firstValue && val !== undefined);
 
     return (
         <div className="grid grid-cols-4 items-center gap-4 py-3 px-4 even:bg-muted/50">
@@ -59,7 +59,7 @@ function CarCompareCard({ carId }: { carId: string }) {
                 className="aspect-video w-full object-cover"
             />
             <CardHeader>
-                <CardTitle className="text-lg">{car.year} {car.make} {car.model}</CardTitle>
+                <CardTitle className="text-lg truncate">{car.year} {car.make} {car.model}</CardTitle>
             </CardHeader>
             <CardFooter>
                     <Button asChild className="w-full">
@@ -70,51 +70,48 @@ function CarCompareCard({ carId }: { carId: string }) {
     );
 }
 
-export default function ComparePage() {
-    const searchParams = useSearchParams();
+function CarCompareColumn({ carId }: { carId: string | null }) {
     const firestore = useFirestore();
-    const carIds = searchParams.get('cars')?.split(',') || [];
-    
-    const [carsToCompare, setCarsToCompare] = useState<(CarWithId | null)[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchCars = async () => {
-            if (!firestore || carIds.length === 0) {
-                setIsLoading(false);
-                setCarsToCompare([]);
-                return;
-            }
-            setIsLoading(true);
-            const carPromises = carIds.map(id => {
-                const carRef = doc(firestore, 'cars', id);
-                const { getDoc } = require('firebase/firestore');
-                return getDoc(carRef);
-            });
-            const carSnapshots = await Promise.all(carPromises);
-            const cars = carSnapshots.map(snap => snap.exists() ? ({ id: snap.id, ...snap.data() } as CarWithId) : null);
-            setCarsToCompare(cars);
-            setIsLoading(false);
-        };
-        fetchCars();
-    }, [firestore, searchParams]);
-
+    const carRef = useMemoFirebase(() => {
+        if (!firestore || !carId) return null;
+        return doc(firestore, 'cars', carId);
+    }, [firestore, carId]);
+    const { data: car, isLoading } = useDoc<CarWithId>(carRef);
 
     if (isLoading) {
-        return (
-            <div className="container mx-auto px-4 py-12 text-center">
-                <h1 className="text-3xl font-bold mb-4">Loading Comparison...</h1>
-            </div>
-        )
+         return {
+            card: <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center h-full"><p className="text-muted-foreground">Loading...</p></div>,
+            data: null
+        }
     }
+    if (!car) {
+        return {
+            card: (
+                <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center h-full">
+                    <p className="text-muted-foreground">Select a car</p>
+                </div>
+            ),
+            data: null
+        }
+    }
+    return {
+        card: <CarCompareCard carId={car.id} />,
+        data: car
+    }
+}
 
-    if (carsToCompare.length === 0) {
+
+export default function ComparePage() {
+    const searchParams = useSearchParams();
+    const carIds = useMemo(() => searchParams.get('cars')?.split(',') || [], [searchParams]);
+
+    if (carIds.length === 0) {
         return (
             <div className="container mx-auto px-4 py-12">
                 <EmptyState
                     icon={CarIcon}
                     title="Nothing to Compare"
-                    description="Please select at least one car to start a comparison."
+                    description="Please select at least two cars to start a comparison."
                     action={
                         <Button asChild>
                             <Link href="/cars">Browse Cars</Link>
@@ -124,11 +121,14 @@ export default function ComparePage() {
             </div>
         );
     }
-    
-    const displayCars = [
-        ...carsToCompare,
-        ...Array(3 - carsToCompare.length).fill(null)
-    ];
+
+    const carColumns = [
+        carIds[0] || null,
+        carIds[1] || null,
+        carIds[2] || null
+    ].map((id, index) => CarCompareColumn({ carId: id }));
+
+    const displayCarsData = carColumns.map(c => c.data);
 
 
     return (
@@ -138,15 +138,9 @@ export default function ComparePage() {
             
             <div className="grid grid-cols-4 gap-4 mb-8">
                 <div className="col-span-1"></div>
-                {displayCars.map((car, index) => (
-                    <div key={car?.id || `placeholder-${index}`} className="col-span-1">
-                        {car ? (
-                           <CarCompareCard carId={car.id} />
-                        ) : (
-                             <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center h-full">
-                                <p className="text-muted-foreground">Select a car</p>
-                             </div>
-                        )}
+                {carColumns.map((col, index) => (
+                    <div key={carIds[index] || `placeholder-${index}`} className="col-span-1">
+                       {col.card}
                     </div>
                 ))}
             </div>
@@ -157,15 +151,15 @@ export default function ComparePage() {
                 </CardHeader>
                 <CardContent className="p-0">
                     <div className="divide-y">
-                        <SpecRow label="Price" icon={Tag} values={displayCars.map(c => c && `$${c.price.toFixed(2)}`)} />
-                        <SpecRow label="Year" icon={Calendar} values={displayCars.map(c => c?.year)} />
-                        <SpecRow label="Mileage" icon={Gauge} values={displayCars.map(c => c && `${c.mileage.toLocaleString()} mi`)} />
-                        <SpecRow label="Make" icon={Wrench} values={displayCars.map(c => c?.make)} />
-                        <SpecRow label="Model" icon={Wrench} values={displayCars.map(c => c?.model)} />
-                        <SpecRow label="Color" icon={Palette} values={displayCars.map(c => c?.color)} />
-                        <SpecRow label="Transmission" icon={GitCommitHorizontal} values={displayCars.map(c => c?.transmission)} />
-                        <SpecRow label="Fuel Type" icon={Fuel} values={displayCars.map(c => c?.fuelType)} />
-                        <SpecRow label="VIN" icon={ShieldCheck} values={displayCars.map(c => c?.VIN)} />
+                        <SpecRow label="Price" icon={Tag} values={displayCarsData.map(c => c && `$${c.price.toFixed(2)}`)} />
+                        <SpecRow label="Year" icon={Calendar} values={displayCarsData.map(c => c?.year)} />
+                        <SpecRow label="Mileage" icon={Gauge} values={displayCarsData.map(c => c && `${c.mileage.toLocaleString()} mi`)} />
+                        <SpecRow label="Make" icon={Wrench} values={displayCarsData.map(c => c?.make)} />
+                        <SpecRow label="Model" icon={Wrench} values={displayCarsData.map(c => c?.model)} />
+                        <SpecRow label="Color" icon={Palette} values={displayCarsData.map(c => c?.color)} />
+                        <SpecRow label="Transmission" icon={GitCommitHorizontal} values={displayCarsData.map(c => c?.transmission)} />
+                        <SpecRow label="Fuel Type" icon={Fuel} values={displayCarsData.map(c => c?.fuelType)} />
+                        <SpecRow label="VIN" icon={ShieldCheck} values={displayCarsData.map(c => c?.VIN)} />
                     </div>
                 </CardContent>
             </Card>
@@ -177,7 +171,7 @@ export default function ComparePage() {
                 <CardContent>
                     <div className="grid grid-cols-4 gap-4">
                         <div className="col-span-1"></div>
-                        {displayCars.map((car, index) => (
+                        {displayCarsData.map((car, index) => (
                             <div key={car?.id || `features-placeholder-${index}`} className="col-span-1 space-y-2">
                                 {car && car.features && car.features.length > 0 ? (
                                     car.features.map(feature => (
@@ -202,7 +196,7 @@ export default function ComparePage() {
                 <CardContent>
                      <div className="grid grid-cols-4 gap-8">
                         <div className="col-span-1"></div>
-                        {displayCars.map((car, index) => (
+                        {displayCarsData.map((car, index) => (
                             <div key={car?.id || `desc-placeholder-${index}`} className="col-span-1">
                                 {car ? (
                                     <p className="text-sm text-foreground/80 leading-relaxed">{car.description}</p>

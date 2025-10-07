@@ -1,7 +1,6 @@
 'use client';
 
 import { useForm, useFormContext } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,13 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { toast } from '@/hooks/use-toast';
-import type { Dispatch, SetStateAction, FC } from 'react';
-import type { ImproveCarListingInput } from '@/ai/flows/improve-car-listing';
-import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
-import { useRouter } from 'next/navigation';
-import React, { useEffect } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 
 export const carFormSchema = z.object({
   make: z.string().min(2, 'Make is required.'),
@@ -44,23 +37,17 @@ export const carFormSchema = z.object({
   fuelType: z.enum(['gasoline', 'diesel', 'electric', 'hybrid']),
   VIN: z.string().length(17, 'VIN must be 17 characters.').optional().or(z.literal('')),
   description: z.string().min(20, 'Description must be at least 20 characters.'),
-  imageUrls: z.array(z.string()).optional(),
+  imageUrls: z.array(z.string().url()).optional(),
   features: z.array(z.string()).optional(),
 });
 
 type ListCarFormProps = {
-  setFormData: Dispatch<SetStateAction<ImproveCarListingInput | null>>;
+  form: UseFormReturn<z.infer<typeof carFormSchema>>;
+  onSubmit: (values: z.infer<typeof carFormSchema>) => void;
 };
 
-const FormFields: FC = () => {
-    const { control, getValues, formState, trigger } = useFormContext<z.infer<typeof carFormSchema>>();
-
-    useEffect(() => {
-        const subscription = formState.isValid;
-        if(subscription) {
-            trigger();
-        }
-    }, [formState.isValid, trigger]);
+const FormFields = () => {
+    const { control } = useFormContext<z.infer<typeof carFormSchema>>();
 
     return (
         <div className="space-y-6">
@@ -238,66 +225,8 @@ const FormFields: FC = () => {
 }
 
 
-export function ListCarForm({ setFormData }: ListCarFormProps) {
-  const firestore = useFirestore();
-  const { user } = useUser();
-  const router = useRouter();
-
-  const form = useForm<z.infer<typeof carFormSchema>>({
-    resolver: zodResolver(carFormSchema),
-    mode: 'onChange',
-    defaultValues: {
-      make: 'Honda',
-      model: 'Civic',
-      year: 2005,
-      price: 950,
-      mileage: 150000,
-      color: 'Silver',
-      transmission: 'automatic',
-      fuelType: 'gasoline',
-      VIN: '',
-      description: 'A reliable and fuel-efficient sedan. Well-maintained with regular oil changes. Some minor cosmetic scratches on the rear bumper but runs great. Perfect for a first car or a city commuter.',
-      imageUrls: ['https://picsum.photos/seed/car1/800/600'],
-      features: ['Air Conditioning', 'Power Windows'],
-    },
-  });
-
-  useEffect(() => {
-    const subscription = form.watch((values) => {
-        const parsed = carFormSchema.safeParse(values);
-        if (parsed.success) {
-            const { features, ...rest } = parsed.data;
-            setFormData({ ...rest, imageUrls: rest.imageUrls || [] });
-        } else {
-            setFormData(null);
-        }
-    });
-    return () => subscription.unsubscribe();
-  }, [form.watch, setFormData]);
-
-  async function onSubmit(values: z.infer<typeof carFormSchema>) {
-    if (!firestore || !user) return;
-    
-    const carData = {
-        ...values,
-        ownerId: user.uid,
-        status: 'available' as const,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-    };
-
-    const carsCollection = collection(firestore, 'cars');
-    await addDocumentNonBlocking(carsCollection, carData);
-
-    const userCollection = collection(firestore, `users/${user.uid}/cars`);
-    await addDocumentNonBlocking(userCollection, carData);
-
-    toast({
-      title: 'Listing Submitted!',
-      description: 'Your car is now live on BargainWheels.',
-    });
-    router.push('/dashboard/listings');
-  }
+export function ListCarForm({ form, onSubmit }: ListCarFormProps) {
+  const { formState } = form;
 
   return (
     <Form {...form}>
@@ -305,7 +234,9 @@ export function ListCarForm({ setFormData }: ListCarFormProps) {
         <FormFields />
         <div className="flex justify-end gap-4">
           <Button type="button" variant="outline">Preview Listing</Button>
-          <Button type="submit" disabled={!form.formState.isValid}>Submit Listing</Button>
+          <Button type="submit" disabled={!formState.isValid || formState.isSubmitting}>
+            {formState.isSubmitting ? 'Submitting...' : 'Submit Listing'}
+          </Button>
         </div>
       </form>
     </Form>

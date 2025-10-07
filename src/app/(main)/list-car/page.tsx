@@ -4,22 +4,19 @@ import { useState, useEffect } from 'react';
 import { ListCarForm, carFormSchema } from '@/components/list-car-form';
 import { ListingImprovementAssistant } from '@/components/listing-improvement-assistant';
 import type { ImproveCarListingInput } from '@/ai/flows/improve-car-listing';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore, addDocumentNonBlocking } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { toast } from '@/hooks/use-toast';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 export default function ListCarPage() {
   const [formData, setFormData] = useState<ImproveCarListingInput | null>(null);
   const { user, isUserLoading } = useUser();
   const router = useRouter();
-
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/auth?redirect=/list-car');
-    }
-  }, [user, isUserLoading, router]);
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof carFormSchema>>({
     resolver: zodResolver(carFormSchema),
@@ -60,7 +57,39 @@ export default function ListCarPage() {
 
 
     return () => subscription.unsubscribe();
-  }, [form.watch, setFormData, form]);
+  }, [form, setFormData]);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/auth?redirect=/list-car');
+    }
+  }, [user, isUserLoading, router]);
+
+  const onSubmit = async (values: z.infer<typeof carFormSchema>) => {
+    if (!firestore || !user) return;
+    
+    const carData = {
+        ...values,
+        ownerId: user.uid,
+        status: 'available' as const,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+    };
+
+    const carsCollection = collection(firestore, 'cars');
+    const newCarRef = await addDocumentNonBlocking(carsCollection, carData);
+
+    if (newCarRef) {
+      const userCollection = collection(firestore, `users/${user.uid}/cars`);
+      await addDocumentNonBlocking(userCollection, { ...carData, id: newCarRef.id });
+    }
+
+    toast({
+      title: 'Listing Submitted!',
+      description: 'Your car is now live on BargainWheels.',
+    });
+    router.push('/dashboard/listings');
+  }
 
 
   if (isUserLoading || !user) {
@@ -78,10 +107,10 @@ export default function ListCarPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-          <ListCarForm setFormData={setFormData} />
+          <ListCarForm form={form} onSubmit={onSubmit} />
         </div>
         <div className="lg:col-span-1">
-          <ListingImprovementAssistant formData={formData} onApplySuggestion={(description) => form.setValue('description', description)} />
+          <ListingImprovementAssistant formData={formData} onApplySuggestion={(description) => form.setValue('description', description, { shouldValidate: true, shouldDirty: true })} />
         </div>
       </div>
     </div>

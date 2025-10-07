@@ -8,7 +8,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Info, PlayCircle, Car } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, limit } from "firebase/firestore";
+import { collection, query, where, limit, orderBy } from "firebase/firestore";
 import type { CarWithId } from '@/lib/types';
 import { EmptyState } from '@/components/empty-state';
 
@@ -25,18 +25,10 @@ export default function BrowseCarsPage() {
 
   const justListedQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'cars'), where('status', '==', 'available'), limit(4));
+    return query(collection(firestore, 'cars'), where('status', '==', 'available'), orderBy('createdAt', 'desc'), limit(4));
   }, [firestore]);
 
   const { data: justListed, isLoading: isLoadingJustListed } = useCollection<CarWithId>(justListedQuery);
-
-  const popularMakesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    // This is a simplified "popular makes", for a real app we'd need aggregation
-    return query(collection(firestore, 'cars'), where('status', '==', 'available'), limit(4));
-  }, [firestore]);
-
-  const { data: popularMakes, isLoading: isLoadingPopularMakes } = useCollection<CarWithId>(popularMakesQuery);
   
   const featuredCar = availableCars?.[0];
 
@@ -150,11 +142,11 @@ export default function BrowseCarsPage() {
           </div>
         </section>
         
-        {/* Popular Makes */}
+        {/* All Cars */}
         <section>
-          <h2 className="text-3xl font-headline font-bold mb-6">Popular Makes</h2>
+          <h2 className="text-3xl font-headline font-bold mb-6">All Cars</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {isLoadingPopularMakes ? <p>Loading...</p> : popularMakes?.map((car) => (
+            {isLoading ? <p>Loading...</p> : availableCars?.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>
