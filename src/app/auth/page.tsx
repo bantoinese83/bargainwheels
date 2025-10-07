@@ -159,9 +159,9 @@ export default function AuthPage() {
                   <div className="space-y-2">
                     <div className="flex items-center">
                       <Label htmlFor="password-login">Password</Label>
-                      <Link href="#" className="ml-auto inline-block text-sm underline">
+                      {/* <Link href="#" className="ml-auto inline-block text-sm underline">
                         Forgot your password?
-                      </Link>
+                      </Link> */}
                     </div>
                     <Input id="password-login" type="password" {...loginForm.register('password')} />
                     {loginForm.formState.errors.password && <p className="text-xs text-destructive">{loginForm.formState.errors.password.message}</p>}
@@ -209,5 +209,3 @@ export default function AuthPage() {
     </div>
   );
 }
-
-    

@@ -185,7 +185,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
     return <CarDetailSkeleton />;
   }
 
-  if (!car) {
+  if (!car || !owner) {
     notFound();
   }
 
@@ -307,9 +307,11 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
               <Button size="lg" asChild>
                 <Link href={`/checkout/${car.id}`}>Buy Now</Link>
               </Button>
-              <Button size="lg" variant="outline">
-                <MessageSquare className="mr-2 h-4 w-4" />
-                Contact Seller
+              <Button size="lg" variant="outline" asChild>
+                <a href={`mailto:${owner.email}?subject=Inquiry about the ${car.year} ${car.make} ${car.model}`}>
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  Contact Seller
+                </a>
               </Button>
             </div>
           </div>
@@ -338,5 +340,3 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
     </div>
   );
 }
-
-    
