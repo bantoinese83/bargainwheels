@@ -1,11 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ListCarForm } from '@/components/list-car-form';
+import { ListCarForm, carFormSchema } from '@/components/list-car-form';
 import { ListingImprovementAssistant } from '@/components/listing-improvement-assistant';
 import type { ImproveCarListingInput } from '@/ai/flows/improve-car-listing';
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 
 export default function ListCarPage() {
   const [formData, setFormData] = useState<ImproveCarListingInput | null>(null);
@@ -17,6 +20,48 @@ export default function ListCarPage() {
       router.push('/auth?redirect=/list-car');
     }
   }, [user, isUserLoading, router]);
+
+  const form = useForm<z.infer<typeof carFormSchema>>({
+    resolver: zodResolver(carFormSchema),
+    mode: 'onChange',
+     defaultValues: {
+      make: 'Honda',
+      model: 'Civic',
+      year: 2005,
+      price: 950,
+      mileage: 150000,
+      color: 'Silver',
+      transmission: 'automatic',
+      fuelType: 'gasoline',
+      VIN: '',
+      description: 'A reliable and fuel-efficient sedan. Well-maintained with regular oil changes. Some minor cosmetic scratches on the rear bumper but runs great. Perfect for a first car or a city commuter.',
+      imageUrls: ['https://picsum.photos/seed/car1/800/600'],
+      features: ['Air Conditioning', 'Power Windows'],
+    },
+  });
+
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+        const parsed = carFormSchema.safeParse(values);
+        if (parsed.success) {
+            const { features, ...rest } = parsed.data;
+            setFormData({ ...rest, imageUrls: rest.imageUrls || [] });
+        } else {
+            setFormData(null);
+        }
+    });
+    // Set initial form data
+     const initialValues = form.getValues();
+     const parsedInitial = carFormSchema.safeParse(initialValues);
+     if(parsedInitial.success) {
+        const { features, ...rest } = parsedInitial.data;
+        setFormData({ ...rest, imageUrls: rest.imageUrls || [] });
+     }
+
+
+    return () => subscription.unsubscribe();
+  }, [form.watch, setFormData, form]);
+
 
   if (isUserLoading || !user) {
     return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
@@ -36,7 +81,7 @@ export default function ListCarPage() {
           <ListCarForm setFormData={setFormData} />
         </div>
         <div className="lg:col-span-1">
-          <ListingImprovementAssistant formData={formData} />
+          <ListingImprovementAssistant formData={formData} onApplySuggestion={(description) => form.setValue('description', description)} />
         </div>
       </div>
     </div>
