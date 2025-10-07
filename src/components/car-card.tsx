@@ -10,11 +10,27 @@ import {
 } from '@/components/ui/card';
 import type { CarWithId } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { Skeleton } from './ui/skeleton';
 
 interface CarCardProps {
   car: CarWithId;
   className?: string;
   priority?: boolean;
+}
+
+export function CarCardSkeleton({ className }: { className?: string }) {
+    return (
+        <Card className={cn("overflow-hidden group relative border-0 bg-card/80", className)}>
+            <Skeleton className="aspect-video w-full" />
+            <CardContent className="p-3">
+                <Skeleton className="h-5 w-3/4 mb-1" />
+                <div className="flex justify-between">
+                    <Skeleton className="h-4 w-1/4" />
+                    <Skeleton className="h-4 w-1/4" />
+                </div>
+            </CardContent>
+        </Card>
+    )
 }
 
 export function CarCard({ car, className, priority = false }: CarCardProps) {
@@ -66,3 +82,5 @@ export function CarCard({ car, className, priority = false }: CarCardProps) {
     </Card>
   );
 }
+
+    

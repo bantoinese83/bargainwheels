@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { useUser } from '@/firebase';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -31,6 +32,35 @@ const signupSchema = z.object({
 type LoginInputs = z.infer<typeof loginSchema>;
 type SignupInputs = z.infer<typeof signupSchema>;
 
+
+function AuthSkeleton() {
+    return (
+         <div className="flex min-h-screen items-center justify-center bg-background p-4">
+            <div className="w-full max-w-md space-y-6">
+                <Skeleton className="h-10 w-48 mx-auto" />
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-3/4" />
+                        <Skeleton className="h-4 w-full" />
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div className="space-y-2">
+                           <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                    </CardContent>
+                    <CardFooter>
+                        <Skeleton className="h-10 w-full" />
+                    </CardFooter>
+                </Card>
+            </div>
+        </div>
+    )
+}
 
 export default function AuthPage() {
   const auth = useAuth();
@@ -57,6 +87,7 @@ export default function AuthPage() {
   });
 
   const onLoginSubmit: SubmitHandler<LoginInputs> = async (data) => {
+    if (!auth) return;
     const { error } = await handleEmailSignIn(auth, data.email, data.password);
     if (error) {
       toast({
@@ -74,7 +105,7 @@ export default function AuthPage() {
   };
 
   const onSignupSubmit: SubmitHandler<SignupInputs> = async (data) => {
-    if (!firestore) return;
+    if (!firestore || !auth) return;
     const { error } = await handleEmailSignUp(auth, firestore, data.email, data.password, data.username);
      if (error) {
        toast({
@@ -92,7 +123,7 @@ export default function AuthPage() {
   };
   
   if (isUserLoading || user) {
-    return <div className="flex min-h-screen items-center justify-center">Loading...</div>
+    return <AuthSkeleton />;
   }
 
 
@@ -178,3 +209,5 @@ export default function AuthPage() {
     </div>
   );
 }
+
+    

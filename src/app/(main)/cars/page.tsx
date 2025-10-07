@@ -1,6 +1,6 @@
 'use client';
 
-import { CarCard } from '@/components/car-card';
+import { CarCard, CarCardSkeleton } from '@/components/car-card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,7 +11,50 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, limit, orderBy } from "firebase/firestore";
 import type { CarWithId } from '@/lib/types';
 import { EmptyState } from '@/components/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
 
+
+function BrowseCarsSkeleton() {
+    return (
+        <div className="space-y-16">
+            <section className="relative h-[80vh] w-full">
+                <Skeleton className="h-full w-full" />
+                 <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12 lg:p-16">
+                    <div className="max-w-3xl">
+                        <Skeleton className="h-16 w-3/4 mb-4" />
+                        <Skeleton className="h-6 w-1/2 mb-6" />
+                        <div className="flex items-center gap-4">
+                           <Skeleton className="h-12 w-48" />
+                           <Skeleton className="h-12 w-36" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+             <div className="container mx-auto px-4 space-y-12">
+                <section className="p-4 border rounded-lg bg-card/50 backdrop-blur-sm -mt-28 relative z-10">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                       <Skeleton className="h-10 w-full" />
+                       <Skeleton className="h-10 w-full" />
+                       <Skeleton className="h-10 w-full" />
+                       <Skeleton className="h-10 w-full" />
+                    </div>
+                </section>
+                <section>
+                    <Skeleton className="h-10 w-52 mb-6" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {[...Array(4)].map((_, i) => <CarCardSkeleton key={i} />)}
+                    </div>
+                </section>
+                <section>
+                    <Skeleton className="h-10 w-48 mb-6" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        {[...Array(8)].map((_, i) => <CarCardSkeleton key={i} />)}
+                    </div>
+                </section>
+            </div>
+        </div>
+    )
+}
 
 export default function BrowseCarsPage() {
   const firestore = useFirestore();
@@ -32,8 +75,8 @@ export default function BrowseCarsPage() {
   
   const featuredCar = availableCars?.[0];
 
-  if (isLoading) {
-    return <div className="container mx-auto px-4 py-12 text-center"><p>Loading cars...</p></div>
+  if (isLoading || isLoadingJustListed) {
+    return <BrowseCarsSkeleton />
   }
 
   if (!availableCars || availableCars.length === 0) {
@@ -136,7 +179,9 @@ export default function BrowseCarsPage() {
         <section>
           <h2 className="text-3xl font-headline font-bold mb-6">Just Listed</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {isLoadingJustListed ? <p>Loading...</p> : justListed?.map((car) => (
+            {isLoadingJustListed ? 
+              [...Array(4)].map((_, i) => <CarCardSkeleton key={i} />)
+              : justListed?.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>
@@ -146,7 +191,9 @@ export default function BrowseCarsPage() {
         <section>
           <h2 className="text-3xl font-headline font-bold mb-6">All Cars</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {isLoading ? <p>Loading...</p> : availableCars?.map((car) => (
+            {isLoading ? 
+              [...Array(8)].map((_, i) => <CarCardSkeleton key={i} />)
+              : availableCars?.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}
           </div>
@@ -155,3 +202,5 @@ export default function BrowseCarsPage() {
     </div>
   );
 }
+
+    

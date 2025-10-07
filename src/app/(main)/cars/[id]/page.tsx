@@ -33,6 +33,7 @@ import type { CarWithId, ReviewWithId, UserProfileWithId } from '@/lib/types';
 import Link from 'next/link';
 import { AddReviewForm } from '@/components/add-review-form';
 import { EmptyState } from '@/components/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type CarDetailPageProps = {
   params: { id: string };
@@ -50,10 +51,10 @@ function ReviewItem({ review }: { review: ReviewWithId }) {
     if (isLoading || !reviewer) {
         return (
              <div className="flex gap-4 animate-pulse">
-                <div className="w-10 h-10 rounded-full bg-muted"></div>
+                <Skeleton className="w-10 h-10 rounded-full" />
                 <div className='space-y-2'>
-                    <div className="h-4 w-24 bg-muted rounded"></div>
-                    <div className="h-3 w-32 bg-muted rounded"></div>
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-3 w-32" />
                 </div>
             </div>
         )
@@ -81,6 +82,84 @@ function ReviewItem({ review }: { review: ReviewWithId }) {
     )
 }
 
+function CarDetailSkeleton() {
+    return (
+        <div className="container mx-auto px-4 py-8">
+            <div className="grid lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-2 space-y-8">
+                    <Card>
+                        <CardContent className="p-0">
+                            <Skeleton className="w-full aspect-video rounded-t-lg" />
+                        </CardContent>
+                    </Card>
+                     <Card>
+                        <CardHeader>
+                            <Skeleton className="h-8 w-48" />
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            {[...Array(9)].map((_, i) => (
+                                <div key={i} className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
+                                    <Skeleton className="w-5 h-5 rounded" />
+                                    <div>
+                                        <Skeleton className="h-3 w-12 mb-1" />
+                                        <Skeleton className="h-4 w-20" />
+                                    </div>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader>
+                             <Skeleton className="h-8 w-40" />
+                        </CardHeader>
+                        <CardContent className="space-y-2">
+                             <Skeleton className="h-4 w-full" />
+                             <Skeleton className="h-4 w-full" />
+                             <Skeleton className="h-4 w-4/5" />
+                        </CardContent>
+                    </Card>
+                </div>
+                <div className="lg:col-span-1 space-y-6">
+                    <div className="sticky top-24 space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <Skeleton className="h-9 w-3/4" />
+                                <Skeleton className="h-5 w-1/2" />
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <Skeleton className="h-10 w-1/3" />
+                                <Separator />
+                                <div className="space-y-4">
+                                    <Skeleton className="h-5 w-32" />
+                                    <div className="flex items-center gap-4">
+                                        <Skeleton className="h-12 w-12 rounded-full" />
+                                        <div>
+                                            <Skeleton className="h-5 w-24 mb-1" />
+                                            <Skeleton className="h-4 w-32" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                        <div className="grid grid-cols-1 gap-2">
+                            <Skeleton className="h-12 w-full" />
+                            <Skeleton className="h-12 w-full" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <Card className="mt-8">
+                <CardHeader>
+                    <Skeleton className="h-8 w-32" />
+                </CardHeader>
+                <CardContent>
+                     <Skeleton className="h-24 w-full" />
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
+
 export default function CarDetailPage({ params }: CarDetailPageProps) {
   const firestore = useFirestore();
 
@@ -103,7 +182,7 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
   const { data: reviews, isLoading: isLoadingReviews } = useCollection<ReviewWithId>(reviewsQuery);
   
   if (isLoadingCar || isLoadingOwner || isLoadingReviews) {
-    return <div>Loading...</div>;
+    return <CarDetailSkeleton />;
   }
 
   if (!car) {
@@ -259,3 +338,5 @@ export default function CarDetailPage({ params }: CarDetailPageProps) {
     </div>
   );
 }
+
+    

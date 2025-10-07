@@ -15,6 +15,7 @@ import { Home, List, ShoppingBag, Settings, Car } from 'lucide-react';
 import { useUser } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const menuItems = [
     { href: '/dashboard', label: 'Overview', icon: Home },
@@ -22,6 +23,23 @@ const menuItems = [
     { href: '/dashboard/purchases', label: 'My Purchases', icon: ShoppingBag },
     { href: '/dashboard/settings', label: 'Settings', icon: Settings },
 ]
+
+function DashboardSkeleton() {
+    return (
+        <div className="flex min-h-[calc(100vh-4rem)]">
+            <div className="hidden md:block border-r p-4 space-y-4">
+                <Skeleton className="h-8 w-40" />
+                <div className="space-y-2">
+                    {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+                </div>
+            </div>
+            <div className="p-4 sm:p-6 lg:p-8 flex-1">
+                 <Skeleton className="h-10 w-64 mb-6" />
+                 <Skeleton className="h-40 w-full" />
+            </div>
+        </div>
+    )
+}
 
 export default function DashboardLayout({
   children,
@@ -38,7 +56,7 @@ export default function DashboardLayout({
   }, [user, isUserLoading, router]);
 
   if (isUserLoading || !user) {
-    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+    return <DashboardSkeleton />;
   }
   
   return (
@@ -75,3 +93,5 @@ export default function DashboardLayout({
     </SidebarProvider>
   );
 }
+
+    

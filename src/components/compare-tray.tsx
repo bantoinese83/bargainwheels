@@ -54,7 +54,7 @@ export function CompareTray() {
           <Button variant="outline" onClick={clearCompareList}>
             Clear All
           </Button>
-          <Button asChild>
+          <Button asChild disabled={compareList.length < 2}>
             <Link href={`/compare?cars=${carIds}`}>
                 Compare <ArrowRight className="ml-2" />
             </Link>
@@ -64,3 +64,5 @@ export function CompareTray() {
     </div>
   );
 }
+
+    
