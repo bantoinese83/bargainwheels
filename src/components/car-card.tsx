@@ -1,7 +1,10 @@
+
+'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
-import { Gauge, Palette, GitCommitHorizontal } from 'lucide-react';
-
+import { Gauge, Palette, GitCommitHorizontal, PlusCircle, MinusCircle } from 'lucide-react';
+import { useCompare } from '@/context/CompareContext';
 import {
   Card,
   CardContent,
@@ -13,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import type { Car } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { Button } from './ui/button';
 
 interface CarCardProps {
   car: Car;
@@ -21,8 +25,30 @@ interface CarCardProps {
 }
 
 export function CarCard({ car, className, priority = false }: CarCardProps) {
+  const { compareList, addToCompare, removeFromCompare } = useCompare();
+  const isComparing = compareList.some((c) => c.id === car.id);
+
+  const handleCompareClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isComparing) {
+      removeFromCompare(car.id);
+    } else {
+      addToCompare(car);
+    }
+  };
+
   return (
-    <Card className={cn("overflow-hidden flex flex-col group", className)}>
+    <Card className={cn("overflow-hidden flex flex-col group relative", className)}>
+       <Button 
+        size="sm"
+        variant={isComparing ? 'default' : 'secondary'}
+        className="absolute top-2 right-2 z-10"
+        onClick={handleCompareClick}
+       >
+        {isComparing ? <MinusCircle /> : <PlusCircle />}
+        <span className="ml-2">{isComparing ? 'Remove' : 'Compare'}</span>
+       </Button>
       <CardHeader className="p-0">
         <Link href={`/cars/${car.id}`} className="block overflow-hidden">
           <Image
