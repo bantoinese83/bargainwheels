@@ -34,7 +34,8 @@ function BrowseCarsSkeleton() {
             </section>
              <div className="container mx-auto px-4 space-y-12">
                 <section className="p-4 border rounded-lg bg-card/50 backdrop-blur-sm -mt-28 relative z-10">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                       <Skeleton className="h-10 w-full" />
                        <Skeleton className="h-10 w-full" />
                        <Skeleton className="h-10 w-full" />
                        <Skeleton className="h-10 w-full" />
@@ -47,6 +48,7 @@ function BrowseCarsSkeleton() {
                         {[...Array(4)].map((_, i) => <CarCardSkeleton key={i} />)}
                     </div>
                 </section>
+                
                 <section>
                     <Skeleton className="h-10 w-48 mb-6" />
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -79,7 +81,9 @@ export default function BrowseCarsPage() {
     if (priceRange) {
         const [min, max] = priceRange.split('-').map(Number);
         constraints.push(where('price', '>=', min));
-        constraints.push(where('price', '<=', max));
+        if (max) {
+             constraints.push(where('price', '<=', max));
+        }
     }
 
     if (yearRange) {
@@ -88,7 +92,9 @@ export default function BrowseCarsPage() {
         } else {
             const [min, max] = yearRange.split('-').map(Number);
             constraints.push(where('year', '>=', min));
-            constraints.push(where('year', '<=', max));
+            if (max) {
+                constraints.push(where('year', '<=', max));
+            }
         }
     }
 
@@ -108,9 +114,10 @@ export default function BrowseCarsPage() {
 
   const handleSearch = () => {
     // This is handled by the useMemoFirebase hook reacting to state changes.
+    // The useDebounce hook on `search` state already prevents rapid firing.
   };
 
-  if (isLoading || isLoadingJustListed) {
+  if (isLoadingJustListed) {
     return <BrowseCarsSkeleton />
   }
 
