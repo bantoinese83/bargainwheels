@@ -9,6 +9,7 @@ import {
   QuerySnapshot,
   CollectionReference,
   where,
+  QueryFilterConstraint,
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -35,7 +36,7 @@ export interface InternalQuery extends Query<DocumentData> {
       canonicalString(): string;
       toString(): string;
     },
-    filters: ReturnType<typeof where>[]
+    filters: QueryFilterConstraint[]
   }
 }
 
@@ -75,8 +76,10 @@ export function useCollection<T = any>(
     if(memoizedTargetRefOrQuery.type === 'query') {
       const internalQuery = memoizedTargetRefOrQuery as unknown as InternalQuery;
       const hasEmptyInFilter = internalQuery._query.filters.some(f => {
-        const filterJson = f.toJSON();
-        return filterJson.op === 'in' && Array.isArray(filterJson.value) && filterJson.value.length === 0;
+        // Accessing private properties is fragile, but necessary here to check filter details.
+        const filterOp = (f as any)._op;
+        const filterValue = (f as any)._value;
+        return filterOp === 'in' && Array.isArray(filterValue) && filterValue.length === 0;
       });
       if(hasEmptyInFilter) {
         setData([]);
