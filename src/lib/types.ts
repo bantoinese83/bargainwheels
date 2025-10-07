@@ -1,0 +1,49 @@
+export type User = {
+  id: string;
+  username: string;
+  email: string;
+  avatarUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+  isSeller: boolean;
+};
+
+export type Car = {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  price: number;
+  description: string;
+  imageUrls: string[];
+  ownerId: string;
+  status: 'available' | 'sold' | 'pending';
+  mileage: number;
+  color: string;
+  transmission: 'automatic' | 'manual';
+  fuelType: 'gasoline' | 'diesel' | 'electric' | 'hybrid';
+  VIN: string;
+  createdAt: string;
+  updatedAt: string;
+  features: string[];
+};
+
+export type Transaction = {
+  id: string;
+  carId: string;
+  buyerId: string;
+  sellerId: string;
+  transactionDate: string;
+  amount: number;
+  status: 'pending' | 'completed' | 'cancelled';
+  paymentIntentId: string;
+};
+
+export type Review = {
+  id: string;
+  carId: string;
+  reviewerId: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+};

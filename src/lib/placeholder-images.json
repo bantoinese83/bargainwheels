@@ -1,3 +1,82 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "car-1",
+      "description": "A silver sedan parked on a city street.",
+      "imageUrl": "https://picsum.photos/seed/car1/800/600",
+      "imageHint": "sedan car"
+    },
+    {
+      "id": "car-1-interior",
+      "description": "Interior shot of a car's dashboard and front seats.",
+      "imageUrl": "https://images.unsplash.com/photo-1549064233-945d7063292f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxjYXIlMjBpbnRlcmlvcnxlbnwwfHx8fDE3NTk3ODE0NTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "car interior"
+    },
+    {
+      "id": "car-1-side",
+      "description": "Side profile of a silver sedan.",
+      "imageUrl": "https://picsum.photos/seed/car1-side/800/600",
+      "imageHint": "sedan side"
+    },
+    {
+      "id": "car-2",
+      "description": "A blue hatchback on a scenic road.",
+      "imageUrl": "https://picsum.photos/seed/car2/800/600",
+      "imageHint": "hatchback car"
+    },
+    {
+      "id": "car-2-interior",
+      "description": "Dashboard view of a car with a manual transmission.",
+      "imageUrl": "https://picsum.photos/seed/car2-interior/800/600",
+      "imageHint": "manual transmission"
+    },
+    {
+      "id": "car-3",
+      "description": "A gold-colored family sedan.",
+      "imageUrl": "https://picsum.photos/seed/car3/800/600",
+      "imageHint": "family sedan"
+    },
+    {
+      "id": "car-4",
+      "description": "A sporty red coupe.",
+      "imageUrl": "https://images.unsplash.com/photo-1654356039223-9c876dd5b587?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxyZWQlMjBjb3VwZXxlbnwwfHx8fDE3NTk3NjQ1MTd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "red coupe"
+    },
+    {
+      "id": "car-5",
+      "description": "A sleek black sedan.",
+      "imageUrl": "https://picsum.photos/seed/car5/800/600",
+      "imageHint": "black sedan"
+    },
+    {
+      "id": "car-5-interior",
+      "description": "Clean interior of a black sedan.",
+      "imageUrl": "https://picsum.photos/seed/car5-interior/800/600",
+      "imageHint": "car cabin"
+    },
+    {
+      "id": "car-6",
+      "description": "An older white compact car.",
+      "imageUrl": "https://picsum.photos/seed/car6/800/600",
+      "imageHint": "compact car"
+    },
+    {
+      "id": "user-avatar-1",
+      "description": "Avatar for user John Doe.",
+      "imageUrl": "https://i.pravatar.cc/150?u=user-1",
+      "imageHint": "man portrait"
+    },
+    {
+      "id": "user-avatar-2",
+      "description": "Avatar for user Jane Smith.",
+      "imageUrl": "https://i.pravatar.cc/150?u=user-2",
+      "imageHint": "woman portrait"
+    },
+    {
+      "id": "hero-background",
+      "description": "Abstract background image for hero section.",
+      "imageUrl": "https://picsum.photos/seed/hero-bg/1920/1080",
+      "imageHint": "abstract dark"
+    }
+  ]
 }
