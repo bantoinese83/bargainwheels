@@ -3,71 +3,94 @@ import { CARS } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Info, PlayCircle } from 'lucide-react';
 
 export default function BrowseCarsPage() {
   const availableCars = CARS.filter((car) => car.status === 'available');
   const featuredCar = availableCars[0];
-  const justListed = availableCars.slice(0, 4);
-  const popularMakes = availableCars.slice(4, 8);
+  const justListed = availableCars.slice(1, 5);
+  const popularMakes = availableCars.slice(5, 9);
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="space-y-16">
       {/* Hero Section */}
-      <section className="text-center mb-12">
-        <h1 className="text-4xl md:text-6xl font-headline font-bold mb-4 tracking-tighter">
-          Find Your Next Bargain Ride
-        </h1>
-        <p className="max-w-3xl mx-auto text-muted-foreground md:text-xl">
-          Discover a curated selection of affordable vehicles, all under $999.99. Your next car is just a few clicks away.
-        </p>
-      </section>
+      {featuredCar && (
+        <section className="relative h-[80vh] w-full">
+          <Image
+            src={featuredCar.imageUrls[0]}
+            alt={featuredCar.model}
+            fill
+            className="object-cover"
+            priority
+            data-ai-hint={`${featuredCar.make.toLowerCase()} ${featuredCar.model.toLowerCase()}`}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/50 to-transparent" />
+          <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12 lg:p-16 text-white">
+            <div className="max-w-3xl">
+              <h1 className="text-4xl md:text-6xl font-headline font-bold mb-4 tracking-tighter drop-shadow-lg">
+                {featuredCar.year} {featuredCar.make} {featuredCar.model}
+              </h1>
+              <p className="max-w-xl text-lg text-white/80 line-clamp-3 mb-6 drop-shadow-md">
+                {featuredCar.description}
+              </p>
+              <div className="flex items-center gap-4">
+                <Button size="lg" asChild className="bg-primary hover:bg-primary/90">
+                    <Link href={`/checkout/${featuredCar.id}`}>
+                        <PlayCircle className="mr-2" />
+                        Buy Now - ${featuredCar.price.toFixed(2)}
+                    </Link>
+                </Button>
+                 <Button size="lg" variant="secondary" asChild>
+                    <Link href={`/cars/${featuredCar.id}`}>
+                        <Info className="mr-2" />
+                        More Info
+                    </Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
-      {/* Filters */}
-      <section className="mb-8 p-4 border rounded-lg bg-card">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-          <div className="space-y-2">
-            <label htmlFor="make-model" className="text-sm font-medium">Make & Model</label>
-            <Input id="make-model" placeholder="e.g., Honda Civic" />
+      <div className="container mx-auto px-4 space-y-12">
+        {/* Filters */}
+        <section className="p-4 border rounded-lg bg-card/50 backdrop-blur-sm -mt-28 relative z-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <div className="space-y-2">
+              <label htmlFor="make-model" className="text-sm font-medium">Make & Model</label>
+              <Input id="make-model" placeholder="e.g., Honda Civic" />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="price-range" className="text-sm font-medium">Price Range</label>
+              <Select>
+                <SelectTrigger id="price-range">
+                  <SelectValue placeholder="Any Price" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0-500">$0 - $500</SelectItem>
+                  <SelectItem value="500-750">$500 - $750</SelectItem>
+                  <SelectItem value="750-999">$750 - $999.99</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="year" className="text-sm font-medium">Year</label>
+              <Select>
+                <SelectTrigger id="year">
+                  <SelectValue placeholder="Any Year" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="2005-2010">2005 - 2010</SelectItem>
+                  <SelectItem value="2000-2004">2000 - 2004</SelectItem>
+                  <SelectItem value="before-2000">Before 2000</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button className="w-full bg-primary hover:bg-primary/90">Search</Button>
           </div>
-          <div className="space-y-2">
-            <label htmlFor="price-range" className="text-sm font-medium">Price Range</label>
-            <Select>
-              <SelectTrigger id="price-range">
-                <SelectValue placeholder="Any Price" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="0-500">$0 - $500</SelectItem>
-                <SelectItem value="500-750">$500 - $750</SelectItem>
-                <SelectItem value="750-999">$750 - $999.99</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-             <label htmlFor="year" className="text-sm font-medium">Year</label>
-             <Select>
-              <SelectTrigger id="year">
-                <SelectValue placeholder="Any Year" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="2005-2010">2005 - 2010</SelectItem>
-                <SelectItem value="2000-2004">2000 - 2004</SelectItem>
-                <SelectItem value="before-2000">Before 2000</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Button className="w-full bg-accent hover:bg-accent/90">Search</Button>
-        </div>
-      </section>
-
-      {/* Sections */}
-      <div className="space-y-12">
-        {/* Featured Car - like Netflix hero */}
-        {featuredCar && (
-            <section>
-                <h2 className="text-3xl font-headline font-bold mb-6">Featured Vehicle</h2>
-                <CarCard car={featuredCar} priority={true} />
-            </section>
-        )}
+        </section>
 
         {/* Just Listed */}
         <section>
@@ -82,7 +105,7 @@ export default function BrowseCarsPage() {
         {/* Popular Makes */}
         <section>
           <h2 className="text-3xl font-headline font-bold mb-6">Popular Makes</h2>
-           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {popularMakes.map((car) => (
               <CarCard key={car.id} car={car} />
             ))}

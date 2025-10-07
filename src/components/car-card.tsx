@@ -1,17 +1,12 @@
-
 'use client';
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Gauge, Palette, GitCommitHorizontal, PlusCircle, MinusCircle } from 'lucide-react';
+import { Gauge, Palette, GitCommitHorizontal, PlusCircle, MinusCircle, Star } from 'lucide-react';
 import { useCompare } from '@/context/CompareContext';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { Car } from '@/lib/types';
@@ -39,18 +34,8 @@ export function CarCard({ car, className, priority = false }: CarCardProps) {
   };
 
   return (
-    <Card className={cn("overflow-hidden flex flex-col group relative", className)}>
-       <Button 
-        size="sm"
-        variant={isComparing ? 'default' : 'secondary'}
-        className="absolute top-2 right-2 z-10"
-        onClick={handleCompareClick}
-       >
-        {isComparing ? <MinusCircle /> : <PlusCircle />}
-        <span className="ml-2">{isComparing ? 'Remove' : 'Compare'}</span>
-       </Button>
-      <CardHeader className="p-0">
-        <Link href={`/cars/${car.id}`} className="block overflow-hidden">
+    <Card className={cn("overflow-hidden group relative border-0 bg-card/80", className)}>
+        <Link href={`/cars/${car.id}`} className="block overflow-hidden rounded-t-md">
           <Image
             src={car.imageUrls[0]}
             alt={`Image of ${car.year} ${car.make} ${car.model}`}
@@ -61,34 +46,25 @@ export function CarCard({ car, className, priority = false }: CarCardProps) {
             data-ai-hint={`${car.make.toLowerCase()} ${car.model.toLowerCase()}`}
           />
         </Link>
-      </CardHeader>
-      <CardContent className="p-4 flex-grow">
-        <CardTitle className="text-lg font-bold mb-1">
-          <Link href={`/cars/${car.id}`} className="hover:text-primary transition-colors">
-            {car.year} {car.make} {car.model}
-          </Link>
-        </CardTitle>
-        <div className="text-2xl font-headline font-bold text-primary mb-2">
-          ${car.price.toFixed(2)}
+      <CardContent className="p-3">
+        <div className="flex justify-between items-start">
+            <h3 className="font-bold mb-1 truncate pr-2 flex-1">
+            <Link href={`/cars/${car.id}`} className="hover:text-primary transition-colors">
+                {car.year} {car.make} {car.model}
+            </Link>
+            </h3>
+             <button onClick={handleCompareClick} className="p-1 rounded-full hover:bg-secondary">
+                {isComparing ? <MinusCircle className="w-5 h-5 text-primary"/> : <PlusCircle className="w-5 h-5"/>}
+             </button>
         </div>
-        <CardDescription className="line-clamp-2 text-sm">
-          {car.description}
-        </CardDescription>
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>${car.price.toFixed(2)}</span>
+            <div className="flex items-center gap-1">
+                <Star className="w-3 h-3 text-accent fill-accent" />
+                <span>4.5</span>
+            </div>
+        </div>
       </CardContent>
-      <CardFooter className="p-4 pt-0 text-xs text-muted-foreground flex justify-between items-center">
-        <div className="flex items-center gap-2">
-          <Gauge className="w-4 h-4" />
-          <span>{car.mileage.toLocaleString()} mi</span>
-        </div>
-        <div className="flex items-center gap-2">
-           <GitCommitHorizontal className="w-4 h-4" />
-          <span className="capitalize">{car.transmission}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Palette className="w-4 h-4" />
-          <span>{car.color}</span>
-        </div>
-      </CardFooter>
     </Card>
   );
 }
