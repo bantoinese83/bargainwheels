@@ -32,7 +32,7 @@ export default function ListCarPage() {
       fuelType: 'gasoline',
       VIN: '',
       description: 'A reliable and fuel-efficient sedan. Well-maintained with regular oil changes. Some minor cosmetic scratches on the rear bumper but runs great. Perfect for a first car or a city commuter.',
-      imageUrls: ['https://picsum.photos/seed/car1/800/600'],
+      imageUrls: [{ value: 'https://picsum.photos/seed/car1/800/600' }],
       features: ['Air Conditioning', 'Power Windows'],
     },
   });
@@ -41,8 +41,8 @@ export default function ListCarPage() {
     const subscription = form.watch((values) => {
         const parsed = carFormSchema.safeParse(values);
         if (parsed.success) {
-            const { features, ...rest } = parsed.data;
-            setFormData({ ...rest, imageUrls: rest.imageUrls || [] });
+            const { features, imageUrls, ...rest } = parsed.data;
+            setFormData({ ...rest, imageUrls: imageUrls.map(img => img.value) });
         } else {
             setFormData(null);
         }
@@ -51,8 +51,8 @@ export default function ListCarPage() {
      const initialValues = form.getValues();
      const parsedInitial = carFormSchema.safeParse(initialValues);
      if(parsedInitial.success) {
-        const { features, ...rest } = parsedInitial.data;
-        setFormData({ ...rest, imageUrls: rest.imageUrls || [] });
+        const { features, imageUrls, ...rest } = parsedInitial.data;
+        setFormData({ ...rest, imageUrls: imageUrls.map(img => img.value) });
      }
 
 
@@ -76,6 +76,7 @@ export default function ListCarPage() {
     
     const carData = {
         ...values,
+        imageUrls: values.imageUrls.map(img => img.value),
         ownerId: user.uid,
         status: 'available' as const,
         createdAt: serverTimestamp(),

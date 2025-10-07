@@ -1,6 +1,6 @@
 'use client';
 
-import { useForm, useFormContext } from 'react-hook-form';
+import { useForm, useFormContext, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { UseFormReturn } from 'react-hook-form';
+import { PlusCircle, Trash2, Image as ImageIcon } from 'lucide-react';
+import Image from 'next/image';
 
 export const carFormSchema = z.object({
   make: z.string().min(2, 'Make is required.'),
@@ -37,7 +39,7 @@ export const carFormSchema = z.object({
   fuelType: z.enum(['gasoline', 'diesel', 'electric', 'hybrid']),
   VIN: z.string().length(17, 'VIN must be 17 characters.').optional().or(z.literal('')),
   description: z.string().min(20, 'Description must be at least 20 characters.'),
-  imageUrls: z.array(z.string().url()).optional(),
+  imageUrls: z.array(z.object({ value: z.string().url('Please enter a valid URL.') })).min(1, "Please add at least one image URL."),
   features: z.array(z.string()).optional(),
 });
 
@@ -47,7 +49,13 @@ type ListCarFormProps = {
 };
 
 const FormFields = () => {
-    const { control } = useFormContext<z.infer<typeof carFormSchema>>();
+    const { control, watch } = useFormContext<z.infer<typeof carFormSchema>>();
+    const { fields, append, remove } = useFieldArray({
+      control,
+      name: "imageUrls"
+    });
+    const watchedImageUrls = watch('imageUrls');
+
 
     return (
         <div className="space-y-6">
@@ -214,11 +222,51 @@ const FormFields = () => {
           )}
         />
         
-        <div>
+        <div className="space-y-4">
             <FormLabel>Images</FormLabel>
-            <div className="mt-2 p-6 border-2 border-dashed rounded-lg text-center">
-                <p className="text-muted-foreground">Image upload functionality coming soon.</p>
-            </div>
+            <FormDescription>Add at least one public image URL for your car.</FormDescription>
+            {fields.map((field, index) => (
+                <div key={field.id} className="flex items-start gap-4">
+                     <div className="w-24 h-16 bg-muted rounded-md flex-shrink-0 overflow-hidden flex items-center justify-center">
+                        {watchedImageUrls?.[index]?.value && z.string().url().safeParse(watchedImageUrls[index].value).success ? (
+                            <Image src={watchedImageUrls[index].value} alt={`Preview ${index}`} width={96} height={64} className="object-cover w-full h-full" />
+                        ) : (
+                            <ImageIcon className="w-8 h-8 text-muted-foreground" />
+                        )}
+                    </div>
+                    <div className="flex-grow">
+                        <FormField
+                            control={control}
+                            name={`imageUrls.${index}.value`}
+                            render={({ field }) => (
+                                <FormItem>
+                                    <div className="flex gap-2">
+                                         <FormControl>
+                                            <Input placeholder="https://example.com/image.jpg" {...field} />
+                                        </FormControl>
+                                        <Button type="button" variant="destructive" size="icon" onClick={() => remove(index)}>
+                                            <Trash2 className="h-4 w-4" />
+                                            <span className="sr-only">Remove image</span>
+                                        </Button>
+                                    </div>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                </div>
+            ))}
+            <Button
+                type="button"
+                variant="outline"
+                onClick={() => append({ value: "" })}
+            >
+                <PlusCircle className="mr-2" />
+                Add Image URL
+            </Button>
+            <FormMessage>
+                {control.getFieldState('imageUrls').error?.root?.message}
+            </FormMessage>
         </div>
         </div>
     )

@@ -27,7 +27,7 @@ export type Car = {
   VIN: string;
   createdAt: FieldValue | string;
   updatedAt: FieldValue | string;
-  features: string[];
+  features?: string[];
   buyerId?: string;
 };
 
