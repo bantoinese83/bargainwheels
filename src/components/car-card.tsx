@@ -1,17 +1,16 @@
+
 'use client';
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Gauge, Palette, GitCommitHorizontal, PlusCircle, MinusCircle, Star } from 'lucide-react';
+import { PlusCircle, MinusCircle, Star } from 'lucide-react';
 import { useCompare } from '@/context/CompareContext';
 import {
   Card,
   CardContent,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import type { Car } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Button } from './ui/button';
 
 interface CarCardProps {
   car: Car;
