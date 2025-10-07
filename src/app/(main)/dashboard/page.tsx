@@ -1,6 +1,6 @@
 'use client';
 
-import { CarCard } from "@/components/car-card";
+import { CarCard, CarCardSkeleton } from "@/components/car-card";
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
@@ -8,6 +8,27 @@ import { collection, query, where } from "firebase/firestore";
 import type { CarWithId } from "@/lib/types";
 import { EmptyState } from "@/components/empty-state";
 import { List } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function DashboardPageSkeleton() {
+    return (
+        <div className="space-y-8">
+             <div>
+                <Skeleton className="h-9 w-64 mb-2" />
+                <Skeleton className="h-5 w-80" />
+            </div>
+
+            <div className="flex items-center justify-between">
+                 <Skeleton className="h-8 w-52" />
+                 <Skeleton className="h-10 w-36" />
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                {[...Array(3)].map((_, i) => <CarCardSkeleton key={i} />)}
+            </div>
+        </div>
+    )
+}
 
 export default function DashboardPage() {
     const { user } = useUser();
@@ -19,6 +40,10 @@ export default function DashboardPage() {
     }, [firestore, user]);
     
     const { data: userListings, isLoading } = useCollection<CarWithId>(userListingsQuery);
+
+     if (isLoading) {
+        return <DashboardPageSkeleton />
+    }
 
     return (
         <div className="space-y-8">
@@ -34,11 +59,7 @@ export default function DashboardPage() {
                 </Button>
             </div>
 
-            {isLoading ? (
-                 <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                    <p className="text-muted-foreground">Loading your listings...</p>
-                </div>
-            ) : userListings && userListings.length > 0 ? (
+            {userListings && userListings.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                     {userListings.map(car => (
                         <CarCard key={car.id} car={car} />

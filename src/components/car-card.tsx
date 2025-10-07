@@ -22,8 +22,8 @@ export function CarCardSkeleton({ className }: { className?: string }) {
     return (
         <Card className={cn("overflow-hidden group relative border-0 bg-card/80", className)}>
             <Skeleton className="aspect-video w-full" />
-            <CardContent className="p-3">
-                <Skeleton className="h-5 w-3/4 mb-1" />
+            <CardContent className="p-3 space-y-2">
+                <Skeleton className="h-5 w-3/4" />
                 <div className="flex justify-between">
                     <Skeleton className="h-4 w-1/4" />
                     <Skeleton className="h-4 w-1/4" />
@@ -82,5 +82,3 @@ export function CarCard({ car, className, priority = false }: CarCardProps) {
     </Card>
   );
 }
-
-    

@@ -6,21 +6,22 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Tag, Gauge, Calendar, Palette, GitCommitHorizontal, Fuel, Wrench, ShieldCheck, Star, CarIcon } from 'lucide-react';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { CarWithId } from '@/lib/types';
 import { EmptyState } from '@/components/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type SpecRowProps = {
     label: string;
     icon: React.ElementType;
-    values: (string | number | undefined)[];
+    values: (string | number | undefined | null)[];
 };
 
 const SpecRow: React.FC<SpecRowProps> = ({ label, icon: Icon, values }) => {
     const firstValue = values[0];
-    const isDifferent = values.some(val => val !== firstValue && val !== undefined);
+    const isDifferent = values.some(val => val !== firstValue && val !== undefined && val !== null);
 
     return (
         <div className="grid grid-cols-4 items-center gap-4 py-3 px-4 even:bg-muted/50">
@@ -37,6 +38,20 @@ const SpecRow: React.FC<SpecRowProps> = ({ label, icon: Icon, values }) => {
     );
 };
 
+function CarCompareCardSkeleton() {
+    return (
+        <Card className="overflow-hidden">
+            <Skeleton className="aspect-video w-full" />
+            <CardHeader>
+                <Skeleton className="h-5 w-3/4" />
+            </CardHeader>
+            <CardFooter>
+                <Skeleton className="h-10 w-full" />
+            </CardFooter>
+        </Card>
+    )
+}
+
 function CarCompareCard({ carId }: { carId: string }) {
     const firestore = useFirestore();
     const carRef = useMemoFirebase(() => {
@@ -45,7 +60,7 @@ function CarCompareCard({ carId }: { carId: string }) {
     }, [firestore, carId]);
     const { data: car, isLoading } = useDoc<CarWithId>(carRef);
     
-    if (isLoading) return <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center h-full"><p className="text-muted-foreground">Loading...</p></div>
+    if (isLoading) return <CarCompareCardSkeleton />
 
     if (!car) return <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center h-full"><p className="text-muted-foreground">Car not found</p></div>
 
@@ -80,7 +95,7 @@ function CarCompareColumn({ carId }: { carId: string | null }) {
 
     if (isLoading) {
          return {
-            card: <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center h-full"><p className="text-muted-foreground">Loading...</p></div>,
+            card: <CarCompareCardSkeleton />,
             data: null
         }
     }
@@ -105,13 +120,13 @@ export default function ComparePage() {
     const searchParams = useSearchParams();
     const carIds = useMemo(() => searchParams.get('cars')?.split(',') || [], [searchParams]);
 
-    if (carIds.length === 0) {
+    if (carIds.length < 2) {
         return (
             <div className="container mx-auto px-4 py-12">
                 <EmptyState
                     icon={CarIcon}
-                    title="Nothing to Compare"
-                    description="Please select at least two cars to start a comparison."
+                    title="Select Cars to Compare"
+                    description="Please select at least two cars from the browse page to start a comparison."
                     action={
                         <Button asChild>
                             <Link href="/cars">Browse Cars</Link>
@@ -126,7 +141,7 @@ export default function ComparePage() {
         carIds[0] || null,
         carIds[1] || null,
         carIds[2] || null
-    ].map((id, index) => CarCompareColumn({ carId: id }));
+    ].map((id) => CarCompareColumn({ carId: id }));
 
     const displayCarsData = carColumns.map(c => c.data);
 
@@ -173,15 +188,19 @@ export default function ComparePage() {
                         <div className="col-span-1"></div>
                         {displayCarsData.map((car, index) => (
                             <div key={car?.id || `features-placeholder-${index}`} className="col-span-1 space-y-2">
-                                {car && car.features && car.features.length > 0 ? (
-                                    car.features.map(feature => (
-                                        <div key={feature} className="flex items-center gap-2 text-sm">
-                                            <Star className="w-4 h-4 text-accent fill-accent" />
-                                            <span>{feature}</span>
-                                        </div>
-                                    ))
+                                {car ? (
+                                    car.features && car.features.length > 0 ? (
+                                        car.features.map(feature => (
+                                            <div key={feature} className="flex items-center gap-2 text-sm">
+                                                <Star className="w-4 h-4 text-accent fill-accent" />
+                                                <span>{feature}</span>
+                                            </div>
+                                        ))
+                                    ) : (
+                                        <div className="text-muted-foreground text-sm italic">No features listed</div>
+                                    )
                                 ) : (
-                                    <div className="text-muted-foreground text-sm italic">{car ? 'No features listed' : '-'}</div>
+                                     <div className="text-muted-foreground text-sm italic">-</div>
                                 )}
                             </div>
                         ))}

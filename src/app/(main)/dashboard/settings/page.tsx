@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import type { UserProfileWithId } from '@/lib/types';
 import { updateProfile } from 'firebase/auth';
+import { Skeleton } from "@/components/ui/skeleton";
 
 const profileSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters'),
@@ -20,6 +21,34 @@ const profileSchema = z.object({
 });
 
 type ProfileInputs = z.infer<typeof profileSchema>;
+
+
+function SettingsPageSkeleton() {
+    return (
+        <div>
+            <Skeleton className="h-9 w-48 mb-6" />
+            <Card>
+                <CardHeader>
+                    <Skeleton className="h-6 w-56 mb-2" />
+                    <Skeleton className="h-4 w-72" />
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4 max-w-lg">
+                        <div className="space-y-2">
+                            <Skeleton className="h-4 w-16" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div className="space-y-2">
+                             <Skeleton className="h-4 w-12" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                        <Skeleton className="h-10 w-32" />
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    )
+}
 
 export default function SettingsPage() {
     const { user } = useUser();
@@ -64,8 +93,8 @@ export default function SettingsPage() {
         });
     };
 
-    if (isLoading) {
-        return <div>Loading your settings...</div>
+    if (isLoading || !userProfile) {
+        return <SettingsPageSkeleton />
     }
 
     return (
