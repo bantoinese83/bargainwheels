@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the BargainWheels platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "User's chosen unique username."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's unique email address, used for login.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        },
+        "isSeller": {
+          "type": "boolean",
+          "description": "Indicates if the user is registered as a seller."
+        },
+        "stripeCustomerId": {
+          "type": "string",
+          "description": "Stripe customer ID for payment processing."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "email",
+        "createdAt",
+        "updatedAt",
+        "isSeller",
+        "stripeCustomerId"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles. Uses path-based ownership for private user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/cars/{carId}",
+        "definition": {
+          "entityName": "Car",
+          "schema": {
+            "$ref": "#/backend/entities/Car"
+          },
+          "description": "Stores car listings. Accessible for browsing and details.",
+          "params": [
+            {
+              "name": "carId",
+              "description": "The unique identifier for the car listing."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/cars/{carId}",
+        "definition": {
+          "entityName": "Car",
+          "schema": {
+            "$ref": "#/backend/entities/Car"
+          },
+          "description": "Stores car listings owned by a specific user. Enables simple ownership-based security rules. Includes denormalized user data for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            },
+            {
+              "name": "carId",
+              "description": "The unique identifier for the car listing."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/cars/{carId}/reviews/{reviewId}",
+        "definition": {
+          "entityName": "Review",
+          "schema": {
+            "$ref": "#/backend/entities/Review"
+          },
+          "description": "Stores reviews for a specific car. Enables retrieval of reviews for a car.",
+          "params": [
+            {
+              "name": "carId",
+              "description": "The unique identifier for the car being reviewed."
+            },
+            {
+              "name": "reviewId",
+              "description": "The unique identifier for the review."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Stores transaction data, with references to the car, buyer, and seller.",
+          "params": [
+            {
+              "name": "transactionId",
+              "description": "The unique identifier for the transaction."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the BargainWheels application, focusing on user authentication, car listings, transactions, and reviews. It adheres to the principles of Authorization Independence, Structural Segregation, Access Modeling, and Data Clarity. Authorization independence is achieved through denormalization, specifically by including user roles or memberships directly within documents where access control is required, thus avoiding costly and insecure `get()` calls in security rules. Structural segregation is applied by separating data with different security requirements into distinct collections. Access modeling follows a consistent pattern of path-based ownership and membership maps for collaborative data. For example, user-owned data is placed under `/users/{userId}`. The structure supports QAPs (Queries Are Not Filters) by ensuring that list operations are inherently secure through appropriate data segregation and security rule design.\n\nThe core entities (Users and Cars) are stored in their respective collections. User-specific data (like cars listed by a user) is stored in subcollections under the `/users/{userId}` path to establish clear ownership. Transactions are stored in a top-level `/transactions` collection, referencing both the buyer and seller, enabling efficient transaction queries. Reviews, associated with cars, are nested under the `/cars/{carId}/reviews` collection.\n\nThe design uses explicit state modeling with a `status` field in both `Car` and `Transaction` entities. Consistent naming conventions are enforced throughout the structure (e.g., `ownerId` for ownership)."
+  }
+}
